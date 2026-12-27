@@ -55,22 +55,22 @@ namespace dynamic_island {
 		EXPANDED_LYR_BTN: 24,
 		LYRICS_PANEL_RADIUS: 18,
 		LYRICS_PANEL_GAP: 10,
-		LYRICS_PANEL_PAD_X: 16,
-		LYRICS_PANEL_PAD_Y: 12,
+		LYRICS_PANEL_PAD_X: 12,
+		LYRICS_PANEL_PAD_Y: 10,
 		LYRICS_ACTIVE_GAP: 6,
-		LYRICS_PILL_PAD_X: 14,
+		LYRICS_PILL_PAD_X: 10,
 		PROGRESS_H: 4,
 		CONTROL_BTN: 28,
 		PLAY_BTN: 34,
-		FONT_TITLE: 13,
-		FONT_SUB: 11,
-		FONT_TIME: 10,
-		FONT_CLOCK: 11,
-		FONT_LYRIC_COMPACT: 12,
-		BASE_BG_R: 10,
-		BASE_BG_G: 10,
-		BASE_BG_B: 13,
-		BLUR_INTERVAL_S: 0.08,
+		FONT_TITLE: 14,
+		FONT_SUB: 12,
+		FONT_TIME: 11,
+		FONT_CLOCK: 12,
+		FONT_LYRIC_COMPACT: 13,
+		BASE_BG_R: 12,
+		BASE_BG_G: 12,
+		BASE_BG_B: 16,
+		BLUR_INTERVAL_S: 0.12,
 	};
 
 	const DICT = {
@@ -262,6 +262,7 @@ namespace dynamic_island {
 		lastKickAt: number;
 		waveRings: WaveRing[];
 		lastFrameMs: number;
+		lastTickAt: number;
 		marqueeTitle: MarqueeState;
 		marqueeArtist: MarqueeState;
 		marqueeCompact: MarqueeState;
@@ -333,6 +334,7 @@ namespace dynamic_island {
 		lastKickAt: 0,
 		waveRings: [],
 		lastFrameMs: Date.now(),
+		lastTickAt: 0,
 		marqueeTitle: { text: '', offset: 0, timer: 0, dir: 1 },
 		marqueeArtist: { text: '', offset: 0, timer: 0, dir: 1 },
 		marqueeCompact: { text: '', offset: 0, timer: 0, dir: 1 },
@@ -470,19 +472,24 @@ namespace dynamic_island {
 	}
 
 	function getFont(size: number, bold: boolean): Font {
-		const px = Math.max(8, Math.round(size));
+		const px = Math.max(9, Math.round(size));
 		const key = `${px}:${bold ? 1 : 0}`;
 		const cached = assets.fonts.get(key);
 		if (cached) return cached;
-		const weight = bold ? Enum.FontWeight.BOLD : Enum.FontWeight.NORMAL;
-		const font = Renderer.LoadFont('SF Pro Display', px, weight);
+		const font = new Font('Segoe UI', {
+			Size: px,
+			Weight: bold ? 650 : 500,
+			OpticalSize: Math.min(144, Math.max(14, px)),
+			Width: 100,
+			spacingEM: bold ? 0.02 : 0.03,
+		});
 		assets.fonts.set(key, font);
 		return font;
 	}
 
 	function textSize(font: Font, text: string): [number, number] {
 		if (!text) return [0, 0];
-		return Renderer.GetTextSize(font, text);
+		return font.GetTextSize(text);
 	}
 
 	function utf8Truncate(font: Font, text: string, maxW: number): string {
@@ -1691,9 +1698,10 @@ namespace dynamic_island {
 			const straightV = Math.max(0, ph - 2 * radius);
 			const perim = 2 * straightH + 2 * straightV + 2 * Math.PI * radius;
 			if (perim > 20) {
-				const layers = isLyrics ? Math.min(count, 3) : clamp(count, 2, 5);
-				const segs = 96;
+				const layers = isLyrics ? Math.min(count, 2) : clamp(count, 2, 4);
+				const segs = 48;
 				const ds = perim / segs;
+				const dynamicColor = colMode === 3 || colMode === 4;
 				for (let l = 1; l <= layers; l++) {
 					const dir = l % 2 === 0 ? -1 : 1;
 					const freq = 6 + (l - 1) * 2;
@@ -1705,6 +1713,10 @@ namespace dynamic_island {
 					const layerAmp = (8.5 - (l - 1) * 0.9) * intensity * scale;
 					const layerVis = baseVis * layerA;
 					const [ru, gu, bu] = waveColor(colMode, ar, ag, ab, l, layers, state.wavePhase, bass);
+					const baseAlpha = alphaByte(165 + Math.min(1, bass) * 75, layerVis);
+					const baseLineW = baseThick * layerT * (0.78 + Math.min(1, bass) * 0.36);
+					if (baseAlpha <= 3) continue;
+					if (!dynamicColor) Renderer.SetDrawColor(ru, gu, bu, baseAlpha);
 					let prevX: number | null = null;
 					let prevY: number | null = null;
 					let firstX: number | null = null;
@@ -1726,27 +1738,18 @@ namespace dynamic_island {
 							firstX = ox;
 							firstY = oy;
 						} else if (prevX !== null && prevY !== null) {
-							let rr = ru;
-							let rg = gu;
-							let rb = bu;
-							if (colMode === 3 || colMode === 4) {
-								[rr, rg, rb] = waveColor(colMode, ar, ag, ab, i + l * 16, segs, state.wavePhase * dir, bv);
+							if (dynamicColor) {
+								const [rr, rg, rb] = waveColor(colMode, ar, ag, ab, i + l * 12, segs, state.wavePhase * dir, bv);
+								Renderer.SetDrawColor(rr, rg, rb, alphaByte(145 + Math.min(1, bv) * 105, layerVis));
 							}
-							const aSeg = alphaByte(140 + Math.min(1, bv) * 110, layerVis);
-							if (aSeg > 3) {
-								Renderer.SetDrawColor(rr, rg, rb, aSeg);
-								Renderer.DrawLine(prevX, prevY, ox, oy, baseThick * layerT * (0.72 + Math.min(1, bv) * 0.48));
-							}
+							Renderer.DrawLine(prevX, prevY, ox, oy, baseLineW);
 						}
 						prevX = ox;
 						prevY = oy;
 					}
 					if (firstX !== null && firstY !== null && prevX !== null && prevY !== null) {
-						const aClose = alphaByte(165, layerVis);
-						if (aClose > 3) {
-							Renderer.SetDrawColor(ru, gu, bu, aClose);
-							Renderer.DrawLine(prevX, prevY, firstX, firstY, baseThick * layerT * 0.8);
-						}
+						if (dynamicColor) Renderer.SetDrawColor(ru, gu, bu, baseAlpha);
+						Renderer.DrawLine(prevX, prevY, firstX, firstY, baseLineW);
 					}
 				}
 			}
@@ -1759,7 +1762,7 @@ namespace dynamic_island {
 			if (perim > 20) {
 				const segCount = isLyrics ? Math.min(count, 4) : count;
 				const ribbonLen = Math.min(perim / Math.max(1.4, segCount * 0.85), (46 + bass * 38) * lenMul * scale);
-				const steps = 16;
+				const steps = 10;
 				const stepDs = ribbonLen / steps;
 				const thick = baseThick * (0.85 + Math.min(1.0, bass * 0.65));
 
@@ -1820,51 +1823,55 @@ namespace dynamic_island {
 		}
 	}
 
-	function ensureBlur(cache: BlurCache, x: number, y: number, w: number, h: number): Image | null {
-		const ix = Math.floor(x);
-		const iy = Math.floor(y);
-		const iw = Math.max(1, Math.ceil(w));
-		const ih = Math.max(1, Math.ceil(h));
+	function updateBlur(cache: BlurCache, rect: RectBox, isAnimating: boolean, visible: boolean): void {
+		if (!flagBlur() || !visible || rect.w < 4 || rect.h < 4) return;
+		if (cache.img && (state.dragTarget !== null || isAnimating)) return;
+		const ix = Math.floor(rect.x);
+		const iy = Math.floor(rect.y);
+		const iw = Math.max(2, Math.ceil(rect.w));
+		const ih = Math.max(2, Math.ceil(rect.h));
+		const cw = Math.max(2, Math.ceil(iw / 2));
+		const ch = Math.max(2, Math.ceil(ih / 2));
 		const key = `${ix}:${iy}:${iw}:${ih}`;
 		const now = nowSec();
-		if (state.dragTarget !== null) return cache.img;
-		if (cache.img && key === cache.key && now - cache.lastAt < K.BLUR_INTERVAL_S) return cache.img;
+		if (cache.img && key === cache.key && now - cache.lastAt < K.BLUR_INTERVAL_S) return;
+		if (cache.img && now - cache.lastAt < K.BLUR_INTERVAL_S * 0.5) return;
 
 		if (!cache.tex) {
-			cache.tex = new Texture(iw, ih);
+			cache.tex = new Texture(cw, ch);
+			log(`blur texture created ${cw}x${ch}`);
 		} else {
 			const [tw, th] = cache.tex.GetSize();
-			if (tw !== iw || th !== ih) cache.tex.SetSize(iw, ih);
+			if (tw !== cw || th !== ch) cache.tex.SetSize(cw, ch);
 		}
 		Renderer.PushRenderTarget(cache.tex);
 		cache.tex.Clear();
-		Renderer.DrawScreenRegion(ix, iy, iw, ih, 0, 0, iw, ih);
+		Renderer.DrawScreenRegion(ix, iy, iw, ih, 0, 0, cw, ch);
 		Renderer.PopRenderTarget();
-		cache.tex.ApplyBlur(12, 2);
+		cache.tex.ApplyBlur(10, 1);
 		cache.img = cache.tex.GetImage();
 		cache.key = key;
 		cache.lastAt = now;
-		return cache.img;
 	}
 
 	function drawGlassCard(x: number, y: number, w: number, h: number, radius: number, alphaMul: number, ar: number, ag: number, ab: number, highlightRim: boolean, blurCache: BlurCache): void {
 		const focusOp = ui.idleOpacity.GetValue() + (ui.opacity.GetValue() - ui.idleOpacity.GetValue()) * anim.focus;
-		const bgAlpha = clamp(Math.round((focusOp / 100) * 244 * alphaMul), 0, 255);
-		if (flagBlur()) {
-			const blurred = ensureBlur(blurCache, x, y, w, h);
-			if (blurred && blurred.IsValid()) {
-				Renderer.SetDrawColor(255, 255, 255, alphaByte(230, alphaMul));
-				blurred.DrawImage(x, y, w, h, radius, K.ROUND_ALL);
-			}
+		const blurred = flagBlur() ? blurCache.img : null;
+		const hasBlur = Boolean(blurred && blurred.IsValid());
+		if (hasBlur && blurred) {
+			Renderer.SetDrawColor(255, 255, 255, alphaByte(245, alphaMul));
+			Renderer.DrawImage(blurred, x, y, w, h, radius, K.ROUND_ALL);
 		}
-		const tint = 0.05;
+		const opScale = hasBlur ? 0.56 : 0.96;
+		const bgAlpha = clamp(Math.round((focusOp / 100) * 255 * opScale * alphaMul), 0, 255);
+		const tint = hasBlur ? 0.08 : 0.05;
 		const bgR = Math.round(K.BASE_BG_R + (ar - K.BASE_BG_R) * tint);
 		const bgG = Math.round(K.BASE_BG_G + (ag - K.BASE_BG_G) * tint);
 		const bgB = Math.round(K.BASE_BG_B + (ab - K.BASE_BG_B) * tint);
 		Renderer.SetDrawColor(bgR, bgG, bgB, bgAlpha);
 		Renderer.DrawFilledRect(x, y, w, h, radius, K.ROUND_ALL);
-		if (highlightRim) Renderer.SetDrawColor(ar, ag, ab, alphaByte(160, alphaMul));
-		else Renderer.SetDrawColor(255, 255, 255, alphaByte(28, alphaMul));
+		if (highlightRim) Renderer.SetDrawColor(ar, ag, ab, alphaByte(170, alphaMul));
+		else Renderer.SetDrawColor(255, 255, 255, alphaByte(hasBlur ? 42 : 28, alphaMul));
 		Renderer.DrawOutlineRect(x, y, w, h, radius, K.ROUND_ALL, 1);
 	}
 
@@ -2224,11 +2231,11 @@ namespace dynamic_island {
 		const pillPadX = K.LYRICS_PILL_PAD_X * scale;
 		const maxPanelW = Math.round(clamp(Math.max(ui.lyricsWidth.GetValue() * scale, subMode ? 200 * scale : islandPw), 220 * scale, screen[0] - 16));
 
-		const baseFs = ui.lyricsFontSize.GetValue();
+		const baseFs = ui.lyricsFontSize.GetValue() + 1;
 		const fontActive = getFont(baseFs * scale, true);
-		const fontPair = getFont(Math.max(9, baseFs - 2.5) * scale, false);
-		const fontDim = getFont(Math.max(9, baseFs - 2) * scale, false);
-		const fontFar = getFont(Math.max(8.5, baseFs - 3) * scale, false);
+		const fontPair = getFont(Math.max(10, baseFs - 2.5) * scale, false);
+		const fontDim = getFont(Math.max(10, baseFs - 2) * scale, false);
+		const fontFar = getFont(Math.max(9.5, baseFs - 3) * scale, false);
 		const activeLineH = textSize(fontActive, 'Ag')[1] + 4 * scale;
 		const pairLineH = textSize(fontPair, 'Ag')[1] + 2 * scale;
 		const dimSzH = textSize(fontDim, 'Ag')[1];
@@ -2470,6 +2477,9 @@ namespace dynamic_island {
 	}
 
 	function tickBridge(): void {
+		const now = nowSec();
+		if (now - state.lastTickAt < 0.015) return;
+		state.lastTickAt = now;
 		updateStatusLabel();
 		if (!ui.enable.GetValue()) return;
 
@@ -2480,13 +2490,12 @@ namespace dynamic_island {
 			if (ui.bindExpand.IsKeyDownOnce(true)) state.manualExpanded = !state.manualExpanded;
 		}
 
-		const now = nowSec();
 		if (now >= state.nextPollAt) {
 			state.nextPollAt = now + Math.max(0.2, ui.pollInterval.GetValue());
 			pollBridge(false);
 		}
 		if (flagWave() && now >= state.nextAudioAt) {
-			state.nextAudioAt = now + 0.048;
+			state.nextAudioAt = now + 0.032;
 			pollAudio();
 		}
 	}
@@ -2725,9 +2734,14 @@ namespace dynamic_island {
 		tickBridge();
 	};
 
-	dynamicIslandScript.OnDrawOverUI = () => {
+	dynamicIslandScript.OnDraw = () => {
 		tickBridge();
+		if (!ui.enable.GetValue()) return;
+		updateBlur(assets.islandBlur, state.islandRect, anim.wT < 1 || anim.hT < 1, anim.alpha >= 0.02);
+		updateBlur(assets.lyricsBlur, state.lyricsRect, anim.lyrWT < 1 || anim.lyrHT < 1, anim.lyrAlpha >= 0.02);
+		Renderer.PushDrawOptions({ drawOverUI: true, priority: 100 });
 		renderFrame();
+		Renderer.PopDrawOptions();
 	};
 
 	dynamicIslandScript.OnKeyEvent = (event) => {
