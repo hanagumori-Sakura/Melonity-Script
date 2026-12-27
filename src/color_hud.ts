@@ -1184,6 +1184,8 @@ namespace color_hud {
 		enable: Menu.AddToggle(PATH, 'Color Hud', false)
 			.SetNoTitle(true)
 			.SetGeneral(true)
+			.SetNameLocale('en', 'Color Hud')
+			.SetNameLocale('ru', 'Color Hud')
 			.SetTip('Live Panorama recolor for HUD, shop, TAB and chat', 'en')
 			.SetTip('Перекраска HUD, лавки, TAB и чата прямо в матче', 'ru')
 			.MergeWithNext(),
@@ -1193,22 +1195,27 @@ namespace color_hud {
 			['Custom', 'Noir Rose', 'Sakura Yozakura', 'Crimson Velvet', 'Midnight Cyan', 'Matcha Sage', 'Amethyst', 'Obsidian Gold'],
 			2
 		)
+			.SetNameLocale('en', 'Preset')
 			.SetNameLocale('ru', 'Пресет')
+			.SetComboBoxLocale('en', ['Custom', 'Noir Rose', 'Sakura Yozakura', 'Crimson Velvet', 'Midnight Cyan', 'Matcha Sage', 'Amethyst', 'Obsidian Gold'])
 			.SetComboBoxLocale('ru', ['Свой', 'Noir Rose', 'Sakura Yozakura', 'Crimson Velvet', 'Midnight Cyan', 'Matcha Sage', 'Amethyst', 'Obsidian Gold'])
 			.SetTip2('Ready palette or custom colors', 'en')
 			.SetTip2('Готовая палитра или ручной выбор цветов', 'ru')
 			.MergeWithNext(),
 		wash: Menu.AddSlider(PATH, 'Skin tint strength (%)', 0, 100, 55, 1)
+			.SetNameLocale('en', 'Skin tint strength (%)')
 			.SetNameLocale('ru', 'Сила тонировки (%)')
 			.SetTip2('How strongly the accent tints textured HUD art', 'en')
 			.SetTip2('Насколько сильно акцент красит текстуры HUD', 'ru')
 			.MergeWithNext(),
 		bgAlpha: Menu.AddSlider(PATH, 'Background opacity (%)', 20, 100, 86, 1)
+			.SetNameLocale('en', 'Background opacity (%)')
 			.SetNameLocale('ru', 'Непрозрачность фона (%)')
 			.SetTip2('Opacity of recolored shop, scoreboard and panel backgrounds', 'en')
 			.SetTip2('Плотность заливки лавки, TAB и панелей', 'ru')
 			.MergeWithNext(),
 		copyBtn: Menu.AddButton(PATH, 'Copy preset to Custom', () => copyPresetToCustom())
+			.SetNameLocale('en', 'Copy preset to Custom')
 			.SetNameLocale('ru', 'Скопировать пресет в Свой')
 			.SetTip2('Load active preset colors into all pickers and switch to Custom', 'en')
 			.SetTip2('Перенести цвета текущего пресета во все палитры и переключить на Свой', 'ru')
@@ -1217,11 +1224,15 @@ namespace color_hud {
 			state.installed = false;
 			state.force = true;
 		})
+			.SetNameLocale('en', 'Reapply now')
 			.SetNameLocale('ru', 'Применить сейчас')
+			.SetTip2('Force re-applying colors to all HUD panels', 'en')
+			.SetTip2('Принудительно обновить цвета на всех панелях HUD', 'ru')
 			.MergeWithNext(),
 		resetBtn: Menu.AddButton(PATH, 'Reset HUD', () => {
 			state.wantReset = true;
 		})
+			.SetNameLocale('en', 'Reset HUD')
 			.SetNameLocale('ru', 'Сбросить HUD')
 			.SetTip2('Restore original Dota 2 or installed mod colors', 'en')
 			.SetTip2('Вернуть исходные цвета Dota 2 или мода', 'ru')
@@ -1229,16 +1240,21 @@ namespace color_hud {
 		dumpBtn: Menu.AddButton(PATH, 'Log panel bounds', () => {
 			state.dumpAt = nowSec() + 4;
 		})
+			.SetNameLocale('en', 'Log panel bounds')
 			.SetNameLocale('ru', 'Лог размеров панелей')
 			.SetTip2('Writes exact IDs and sizes to the Dota console after 4s', 'en')
 			.SetTip2('Запишет ID и размеры панелей в консоль Dota через 4 с', 'ru')
 			.MergeWithNext(),
 		debug: Menu.AddToggle(PATH, 'Debug log', false)
+			.SetNameLocale('en', 'Debug log')
 			.SetNameLocale('ru', 'Отладка в лог')
+			.SetTip2('Logs applied preset and Panorama errors', 'en')
+			.SetTip2('Пишет в лог применённый пресет и ошибки Panorama', 'ru')
 			.SetColumn(0),
 
 		zonesTitle: Menu.AddLabel(PATH, 'HUD Zones')
 			.SetNoTitle(true)
+			.SetNameLocale('en', 'HUD Zones')
 			.SetNameLocale('ru', 'Элементы HUD')
 			.SetTip('Toggle which parts of the interface get recolored', 'en')
 			.SetTip('Выбери, какие элементы интерфейса перекрашивать', 'ru')
@@ -1249,6 +1265,16 @@ namespace color_hud {
 			[true, true, true, true, true, true, true, true],
 			true
 		)
+			.SetToggleBlockLocale('en', [
+				'Lower HUD',
+				'Shop & stash',
+				'Scoreboard (TAB)',
+				'Top bar & clock',
+				'Chat, courier, glyph',
+				'Roshan & Tormentor',
+				'HP / MP bars',
+				'Texture color filter',
+			])
 			.SetToggleBlockLocale('ru', [
 				'Нижний HUD',
 				'Лавка и стеш',
@@ -1258,6 +1284,16 @@ namespace color_hud {
 				'Рошан и терзатель',
 				'Полоски HP / MP',
 				'Фильтр текстур',
+			])
+			.SetToggleBlockTipsTranslated('en', [
+				'Portrait frame, ability/inventory skins and flares',
+				'Shop window, quickbuy, sticky slot and stash',
+				'Recolors team scoreboard background and headers',
+				'Top bar skin, Radiant/Dire blocks and match clock',
+				'Recolors chat box, courier controls, glyph and scan',
+				'Recolors Roshan and Tormentor timers with the accent color',
+				'Recolors health, mana bars and XP ring',
+				'Shift hue, saturation and brightness of HUD skins',
 			])
 			.SetToggleBlockTipsTranslated('ru', [
 				'Рамка портрета, скины способностей, инвентаря и боковины',
@@ -1273,148 +1309,207 @@ namespace color_hud {
 
 		click: Menu.AddToggle(PATH, 'Ground click effect', true)
 			.SetNoTitle(true)
+			.SetNameLocale('en', 'Ground click effect')
 			.SetNameLocale('ru', 'Клик по земле')
 			.SetTip('Recolors the right-click movement arrow and trail', 'en')
 			.SetTip('Красит стрелку и след движения по ПКМ', 'ru')
 			.MergeWithNext(),
 		clickColor: Menu.AddColorPicker(PATH, 'Arrow & trail color', new Color(255, 70, 190, 255))
+			.SetNameLocale('en', 'Arrow & trail color')
 			.SetNameLocale('ru', 'Цвет стрелки и следа')
+			.SetTip2('Color of the movement arrow and its trail', 'en')
+			.SetTip2('Цвет стрелки движения и её следа', 'ru')
 			.MergeWithNext(),
 		box: Menu.AddToggle(PATH, 'Selection box', true)
+			.SetNameLocale('en', 'Selection box')
 			.SetNameLocale('ru', 'Рамка выделения')
 			.SetTip('Draws a custom drag-selection rectangle', 'en')
 			.SetTip('Рисует собственную рамку выделения', 'ru')
 			.MergeWithNext(),
 		boxColor: Menu.AddColorPicker(PATH, 'Box border color', new Color(255, 255, 255, 255))
+			.SetNameLocale('en', 'Box border color')
 			.SetNameLocale('ru', 'Цвет рамки')
+			.SetTip2('Outline color of the selection rectangle', 'en')
+			.SetTip2('Цвет обводки рамки выделения', 'ru')
 			.MergeWithNext(),
 		boxWidth: Menu.AddSlider(PATH, 'Box border width (px)', 1, 8, 3, 1)
+			.SetNameLocale('en', 'Box border width (px)')
 			.SetNameLocale('ru', 'Толщина рамки (px)')
+			.SetTip2('Outline thickness in pixels', 'en')
+			.SetTip2('Толщина обводки в пикселях', 'ru')
 			.MergeWithNext(),
 		boxFill: Menu.AddColorPicker(PATH, 'Box fill color', new Color(255, 255, 255, 25))
+			.SetNameLocale('en', 'Box fill color')
 			.SetNameLocale('ru', 'Цвет заливки')
+			.SetTip2('Fill color of the selection rectangle', 'en')
+			.SetTip2('Цвет заливки рамки выделения', 'ru')
 			.SetColumn(0),
 
 		filterTitle: Menu.AddLabel(PATH, 'Texture Color Filter')
 			.SetNoTitle(true)
+			.SetNameLocale('en', 'Texture Color Filter')
 			.SetNameLocale('ru', 'Фильтр текстур')
 			.SetTip('Shifts hue, saturation and brightness of HUD skins', 'en')
 			.SetTip('Сдвиг оттенка, насыщенности и яркости скинов HUD', 'ru')
 			.MergeWithNext(),
 		hue: Menu.AddSlider(PATH, 'Hue rotation (deg)', -180, 180, 0, 1)
-			.SetNameLocale('ru', 'Сдвиг тона (deg)')
+			.SetNameLocale('en', 'Hue rotation (deg)')
+			.SetNameLocale('ru', 'Сдвиг тона (°)')
 			.MergeWithNext(),
 		sat: Menu.AddSlider(PATH, 'Saturation (%)', 0, 200, 100, 1)
+			.SetNameLocale('en', 'Saturation (%)')
 			.SetNameLocale('ru', 'Насыщенность (%)')
 			.MergeWithNext(),
 		bri: Menu.AddSlider(PATH, 'Brightness (%)', 50, 150, 100, 1)
+			.SetNameLocale('en', 'Brightness (%)')
 			.SetNameLocale('ru', 'Яркость (%)')
 			.SetColumn(1),
 
 		paletteTitle: Menu.AddLabel(PATH, 'Custom Palette')
 			.SetNoTitle(true)
+			.SetNameLocale('en', 'Custom Palette')
 			.SetNameLocale('ru', 'Своя палитра')
 			.SetTip('Base colors for HUD, backgrounds, borders and text', 'en')
 			.SetTip('Основные цвета HUD, фона, обводок и текста', 'ru')
 			.MergeWithNext(),
 		accent: Menu.AddColorPicker(PATH, 'Accent color', new Color(246, 155, 185, 255))
+			.SetNameLocale('en', 'Accent color')
 			.SetNameLocale('ru', 'Основной акцент')
 			.SetTip2('Tints HUD skins, buttons, frames and XP ring', 'en')
 			.SetTip2('Оттенок скинов HUD, кнопок, рамок и кольца опыта', 'ru')
 			.MergeWithNext(),
 		bg: Menu.AddColorPicker(PATH, 'Panel background', new Color(20, 14, 19, 255))
+			.SetNameLocale('en', 'Panel background')
 			.SetNameLocale('ru', 'Фон панелей')
 			.MergeWithNext(),
 		border: Menu.AddColorPicker(PATH, 'Border color', new Color(246, 155, 185, 255))
+			.SetNameLocale('en', 'Border color')
 			.SetNameLocale('ru', 'Цвет обводок')
 			.MergeWithNext(),
 		text: Menu.AddColorPicker(PATH, 'Text color', new Color(255, 242, 246, 255))
+			.SetNameLocale('en', 'Text color')
 			.SetNameLocale('ru', 'Цвет текста')
 			.SetColumn(0),
 
 		hudColorsTitle: Menu.AddLabel(PATH, 'Lower HUD Colors')
 			.SetNoTitle(true)
+			.SetNameLocale('en', 'Lower HUD Colors')
 			.SetNameLocale('ru', 'Цвета нижнего HUD')
 			.SetTip('Borders, ability frames, innate, Scepter and Shard', 'en')
 			.SetTip('Рамки, способности, врождённая, скипетр и шард', 'ru')
 			.MergeWithNext(),
 		hudBorder: Menu.AddColorPicker(PATH, 'HUD borders', new Color(246, 155, 185, 255))
+			.SetNameLocale('en', 'HUD borders')
 			.SetNameLocale('ru', 'Рамки HUD и скиллов')
 			.MergeWithNext(),
 		abilityBorder: Menu.AddColorPicker(PATH, 'Ability borders', new Color(246, 155, 185, 255))
+			.SetNameLocale('en', 'Ability borders')
 			.SetNameLocale('ru', 'Обводка способностей')
 			.SetTip2('Colors active ability frames, charge borders and bevel glow', 'en')
 			.SetTip2('Красит рамки активных способностей, зарядов и свечение фаски', 'ru')
 			.MergeWithNext(),
 		innate: Menu.AddColorPicker(PATH, 'Innate ability', new Color(246, 155, 185, 255))
+			.SetNameLocale('en', 'Innate ability')
 			.SetNameLocale('ru', 'Врождённая способность')
+			.SetTip2('Tints the innate ability icon', 'en')
+			.SetTip2('Красит иконку врождённой способности', 'ru')
 			.MergeWithNext(),
 		scepter: Menu.AddColorPicker(PATH, 'Scepter (unowned)', new Color(246, 155, 185, 255))
+			.SetNameLocale('en', 'Scepter (unowned)')
 			.SetNameLocale('ru', 'Скипетр до покупки')
+			.SetTip2('Color of the Scepter icon before purchase', 'en')
+			.SetTip2('Цвет иконки скипетра до покупки', 'ru')
 			.MergeWithNext(),
 		scepterOn: Menu.AddColorPicker(PATH, 'Scepter (owned)', new Color(246, 155, 185, 255))
+			.SetNameLocale('en', 'Scepter (owned)')
 			.SetNameLocale('ru', 'Скипетр после покупки')
+			.SetTip2('Color of the Scepter icon after purchase', 'en')
+			.SetTip2('Цвет иконки скипетра после покупки', 'ru')
 			.MergeWithNext(),
 		shard: Menu.AddColorPicker(PATH, 'Shard (unowned)', new Color(246, 155, 185, 255))
+			.SetNameLocale('en', 'Shard (unowned)')
 			.SetNameLocale('ru', 'Шард до покупки')
+			.SetTip2('Color of the Shard icon before purchase', 'en')
+			.SetTip2('Цвет иконки шарда до покупки', 'ru')
 			.MergeWithNext(),
 		shardOn: Menu.AddColorPicker(PATH, 'Shard (owned)', new Color(246, 155, 185, 255))
+			.SetNameLocale('en', 'Shard (owned)')
 			.SetNameLocale('ru', 'Шард после покупки')
+			.SetTip2('Color of the Shard icon after purchase', 'en')
+			.SetTip2('Цвет иконки шарда после покупки', 'ru')
 			.SetColumn(1),
 
 		shopColorsTitle: Menu.AddLabel(PATH, 'Shop & Stash Colors')
 			.SetNoTitle(true)
+			.SetNameLocale('en', 'Shop & Stash Colors')
 			.SetNameLocale('ru', 'Цвета лавки и стеша')
 			.SetTip('Gold, buyback, shop surfaces and borders', 'en')
 			.SetTip('Золото, байбэк, фон и рамки лавки', 'ru')
 			.MergeWithNext(),
 		gold: Menu.AddColorPicker(PATH, 'Gold & buyback', new Color(246, 155, 185, 255))
+			.SetNameLocale('en', 'Gold & buyback')
 			.SetNameLocale('ru', 'Золото и байбэк')
 			.MergeWithNext(),
 		shopBg: Menu.AddColorPicker(PATH, 'Shop background', new Color(20, 14, 19, 255))
+			.SetNameLocale('en', 'Shop background')
 			.SetNameLocale('ru', 'Фон лавки')
 			.MergeWithNext(),
 		shopBorder: Menu.AddColorPicker(PATH, 'Shop borders', new Color(246, 155, 185, 255))
+			.SetNameLocale('en', 'Shop borders')
 			.SetNameLocale('ru', 'Рамки лавки')
 			.SetColumn(0),
 
 		barsColorsTitle: Menu.AddLabel(PATH, 'Scoreboard, Topbar & Bars')
 			.SetNoTitle(true)
+			.SetNameLocale('en', 'Scoreboard, Topbar & Bars')
 			.SetNameLocale('ru', 'TAB, топбар и полоски')
 			.SetTip('Scoreboard, day/night icon, glyph, HP/MP bars and level', 'en')
 			.SetTip('TAB, иконка дня/ночи, глиф, полоски HP/MP и уровень', 'ru')
 			.MergeWithNext(),
 		tabBg: Menu.AddColorPicker(PATH, 'TAB background', new Color(20, 14, 19, 255))
+			.SetNameLocale('en', 'TAB background')
 			.SetNameLocale('ru', 'Фон TAB')
 			.MergeWithNext(),
 		tabBorder: Menu.AddColorPicker(PATH, 'TAB borders', new Color(246, 155, 185, 255))
+			.SetNameLocale('en', 'TAB borders')
 			.SetNameLocale('ru', 'Рамки TAB')
 			.MergeWithNext(),
 		tod: Menu.AddColorPicker(PATH, 'Day / Night icon', new Color(246, 155, 185, 255))
+			.SetNameLocale('en', 'Day / Night icon')
 			.SetNameLocale('ru', 'Иконка День / Ночь')
 			.MergeWithNext(),
 		topText: Menu.AddColorPicker(PATH, 'Score & clock text', new Color(255, 242, 246, 255))
+			.SetNameLocale('en', 'Score & clock text')
 			.SetNameLocale('ru', 'Текст счёта и часов')
 			.MergeWithNext(),
 		glyph: Menu.AddColorPicker(PATH, 'Glyph / courier tint', new Color(246, 155, 185, 255))
+			.SetNameLocale('en', 'Glyph / courier tint')
 			.SetNameLocale('ru', 'Цвет глифа и курьера')
 			.MergeWithNext(),
 		hp: Menu.AddColorPicker(PATH, 'HP bar color', new Color(142, 209, 184, 255))
+			.SetNameLocale('en', 'HP bar color')
 			.SetNameLocale('ru', 'Цвет HP')
 			.MergeWithNext(),
 		mp: Menu.AddColorPicker(PATH, 'Mana bar color', new Color(169, 164, 234, 255))
+			.SetNameLocale('en', 'Mana bar color')
 			.SetNameLocale('ru', 'Цвет маны')
 			.MergeWithNext(),
 		xp: Menu.AddColorPicker(PATH, 'XP ring color', new Color(255, 196, 216, 255))
+			.SetNameLocale('en', 'XP ring color')
 			.SetNameLocale('ru', 'Цвет кольца опыта')
 			.MergeWithNext(),
 		level: Menu.AddColorPicker(PATH, 'Hero level', new Color(255, 242, 246, 255))
+			.SetNameLocale('en', 'Hero level')
 			.SetNameLocale('ru', 'Уровень героя')
+			.SetTip2('Colors the level number and its glow', 'en')
+			.SetTip2('Красит цифру уровня и её свечение', 'ru')
 			.MergeWithNext(),
 		hpRegen: Menu.AddColorPicker(PATH, 'HP regen text', new Color(246, 155, 185, 255))
+			.SetNameLocale('en', 'HP regen text')
 			.SetNameLocale('ru', 'Реген HP')
 			.MergeWithNext(),
 		mpRegen: Menu.AddColorPicker(PATH, 'MP regen text', new Color(255, 196, 216, 255))
+			.SetNameLocale('en', 'MP regen text')
 			.SetNameLocale('ru', 'Реген MP')
 			.SetColumn(1),
 	};
