@@ -14,10 +14,6 @@ namespace color_hud {
 	const CONVAR_MOUSE_CLICKS = 'cl_show_mouseclick_effects';
 	const CONVAR_SIMPLE_BOX = 'dota_draw_simple_selection_box';
 
-	const THEME_PRESET = 8;
-	const DEFAULT_MELONITY_PRIMARY: [number, number, number] = [0.91, 0.14, 0.42];
-	const DEFAULT_MELONITY_BG: [number, number, number] = [0.10, 0.11, 0.14];
-
 	const ZONE_HUD = 0;
 	const ZONE_SHOP = 1;
 	const ZONE_TAB = 2;
@@ -37,14 +33,6 @@ namespace color_hud {
 		hue: number;
 		sat: number;
 		bri: number;
-	}
-
-	interface ThemeBase {
-		accent: string;
-		hue: number;
-		sat: number;
-		val: number;
-		bgVal: number;
 	}
 
 	interface Palette {
@@ -136,7 +124,7 @@ namespace color_hud {
 		mouseDown: boolean;
 		startX: number | null;
 		startY: number | null;
-		themeBase: ThemeBase | null;
+		runSeq: number;
 		syncingMouse: boolean;
 		missingCtxLogged: boolean;
 	} = {
@@ -158,7 +146,7 @@ namespace color_hud {
 		mouseDown: false,
 		startX: null,
 		startY: null,
-		themeBase: null,
+		runSeq: 0,
 		syncingMouse: false,
 		missingCtxLogged: false,
 	};
@@ -1192,66 +1180,6 @@ namespace color_hud {
 		return hexByte(sr) + hexByte(sg) + hexByte(sb);
 	}
 
-	function hexFromRgb(r: number, g: number, b: number): string {
-		const br = Math.floor(clamp(r, 0, 1) * 255 + 0.5);
-		const bg = Math.floor(clamp(g, 0, 1) * 255 + 0.5);
-		const bb = Math.floor(clamp(b, 0, 1) * 255 + 0.5);
-		return hexByte(br) + hexByte(bg) + hexByte(bb);
-	}
-
-	function rgbToHsv(r: number, g: number, b: number): [number, number, number] {
-		const mx = Math.max(r, g, b);
-		const mn = Math.min(r, g, b);
-		const d = mx - mn;
-		let h = 0;
-		if (d > 1e-9) {
-			if (mx === r) {
-				h = (((g - b) / d) % 6 + 6) % 6;
-			} else if (mx === g) {
-				h = (b - r) / d + 2;
-			} else {
-				h = (r - g) / d + 4;
-			}
-			h /= 6;
-		}
-		const s = mx > 0 ? d / mx : 0;
-		return [h, s, mx];
-	}
-
-	function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
-		const hn = ((h % 1) + 1) % 1;
-		const i = Math.floor(hn * 6);
-		const f = hn * 6 - i;
-		const p = v * (1 - s);
-		const q = v * (1 - f * s);
-		const t = v * (1 - (1 - f) * s);
-		switch (i % 6) {
-			case 0: return [v, t, p];
-			case 1: return [q, v, p];
-			case 2: return [p, v, t];
-			case 3: return [p, q, v];
-			case 4: return [t, p, v];
-			default: return [v, p, q];
-		}
-	}
-
-	function getThemeBase(): ThemeBase {
-		if (state.themeBase) return state.themeBase;
-		const [pr, pg, pb] = DEFAULT_MELONITY_PRIMARY;
-		const [bgr, bgg, bgb] = DEFAULT_MELONITY_BG;
-		const [h0, s0, v0] = rgbToHsv(pr, pg, pb);
-		state.themeBase = {
-			accent: hexFromRgb(pr, pg, pb),
-			hue: h0,
-			sat: clamp(s0 * 1.3, 0.50, 0.82),
-			val: clamp(v0, 0.88, 1.0),
-			bgVal: clamp(Math.max(bgr, bgg, bgb) * 1.55, 0.075, 0.12),
-		};
-		return state.themeBase;
-	}
-
-	Menu.SetPathLocale(PATH, 'ru', ['General', 'ColorHud']);
-
 	const ui = {
 		enable: Menu.AddToggle(PATH, 'Color Hud', false)
 			.SetNoTitle(true)
@@ -1262,18 +1190,13 @@ namespace color_hud {
 		preset: Menu.AddComboBox(
 			PATH,
 			'Preset',
-			['Custom', 'Noir Rose', 'Sakura Yozakura', 'Crimson Velvet', 'Midnight Cyan', 'Matcha Sage', 'Amethyst', 'Obsidian Gold', 'Cheat Theme'],
+			['Custom', 'Noir Rose', 'Sakura Yozakura', 'Crimson Velvet', 'Midnight Cyan', 'Matcha Sage', 'Amethyst', 'Obsidian Gold'],
 			2
 		)
 			.SetNameLocale('ru', 'Пресет')
-			.SetComboBoxLocale('ru', ['Свой', 'Noir Rose', 'Sakura Yozakura', 'Crimson Velvet', 'Midnight Cyan', 'Matcha Sage', 'Amethyst', 'Obsidian Gold', 'Тема чита'])
-			.SetTip2('Ready palette, Melonity theme palette or custom colors', 'en')
-			.SetTip2('Готовая палитра, цвета в стиле Melonity или ручной выбор', 'ru')
-			.MergeWithNext(),
-		themeSpread: Menu.AddSlider(PATH, 'Color spread (%)', 50, 150, 100, 1)
-			.SetNameLocale('ru', 'Разброс цветов (%)')
-			.SetTip2('How far secondary colors diverge from the theme accent', 'en')
-			.SetTip2('Насколько сильно остальные цвета расходятся от акцента темы', 'ru')
+			.SetComboBoxLocale('ru', ['Свой', 'Noir Rose', 'Sakura Yozakura', 'Crimson Velvet', 'Midnight Cyan', 'Matcha Sage', 'Amethyst', 'Obsidian Gold'])
+			.SetTip2('Ready palette or custom colors', 'en')
+			.SetTip2('Готовая палитра или ручной выбор цветов', 'ru')
 			.MergeWithNext(),
 		wash: Menu.AddSlider(PATH, 'Skin tint strength (%)', 0, 100, 55, 1)
 			.SetNameLocale('ru', 'Сила тонировки (%)')
@@ -1539,66 +1462,8 @@ namespace color_hud {
 		return ui.zones.GetSlotValueByIndex(index);
 	}
 
-	function themePalette(): Palette {
-		const base = getThemeBase();
-		const spread = ui.themeSpread.GetValue() / 100;
-		const c = (offset: number, satMul: number, valMul: number): string => {
-			const [r, g, b] = hsvToRgb(
-				base.hue + (offset / 360) * spread,
-				clamp(base.sat * satMul, 0, 1),
-				clamp(base.val * valMul, 0, 1)
-			);
-			return hexFromRgb(r, g, b);
-		};
-		const d = (offset: number, satMul: number, valMul: number): string => {
-			const [r, g, b] = hsvToRgb(
-				base.hue + (offset / 360) * spread,
-				clamp(base.sat * satMul, 0, 0.55),
-				clamp(base.bgVal * valMul, 0.05, 0.16)
-			);
-			return hexFromRgb(r, g, b);
-		};
-		const tint = (sat: number, val: number, offset: number): string => {
-			const [r, g, b] = hsvToRgb(base.hue + (offset / 360) * spread, sat, val);
-			return hexFromRgb(r, g, b);
-		};
-		return {
-			accent: base.accent,
-			bg: d(0, 0.75, 1.0),
-			shopBg: d(8, 0.65, 1.06),
-			tabBg: d(-8, 0.65, 0.94),
-			text: tint(0.09, 0.97, 0),
-			topText: tint(0.07, 0.95, 4),
-			level: tint(0.20, 1.0, 8),
-			border: c(6, 0.85, 0.84),
-			hudBorder: c(-10, 0.95, 0.93),
-			abilityBorder: c(28, 1.05, 1.0),
-			innate: c(-28, 1.0, 1.0),
-			scepter: c(38, 0.55, 0.78),
-			scepterOn: c(38, 1.02, 1.0),
-			shard: c(-38, 0.55, 0.78),
-			shardOn: c(-38, 1.02, 1.0),
-			gold: c(12, 0.95, 1.0),
-			shopBorder: c(18, 0.85, 0.92),
-			tabBorder: c(-16, 0.85, 0.92),
-			tod: c(24, 0.95, 1.0),
-			glyph: c(-24, 0.95, 1.0),
-			hp: c(46, 1.0, 0.96),
-			mp: c(-46, 1.0, 0.96),
-			xp: c(0, 0.55, 1.0),
-			hpRegen: c(46, 0.78, 0.92),
-			mpRegen: c(-46, 0.78, 0.92),
-			wash: ui.wash.GetValue(),
-			alpha: ui.bgAlpha.GetValue(),
-			hue: 0,
-			sat: 100,
-			bri: 100,
-		};
-	}
-
 	function activePalette(): Palette {
 		const idx = ui.preset.GetValue();
-		if (idx === THEME_PRESET) return themePalette();
 		const p = PRESETS[idx];
 		if (p) {
 			return {
@@ -1712,7 +1577,6 @@ namespace color_hud {
 		const on = ui.enable.GetValue();
 		const preset = ui.preset.GetValue();
 		const custom = preset === 0;
-		const theme = preset === THEME_PRESET;
 		const zHud = zoneEnabled(ZONE_HUD);
 		const zShop = zoneEnabled(ZONE_SHOP);
 		const zTab = zoneEnabled(ZONE_TAB);
@@ -1727,8 +1591,6 @@ namespace color_hud {
 		syncMouseColors();
 
 		ui.preset.SetDisabled(!on);
-		ui.themeSpread.SetHidden(!theme);
-		ui.themeSpread.SetDisabled(!on || !theme);
 		ui.wash.SetDisabled(!on);
 		ui.bgAlpha.SetDisabled(!on);
 		ui.copyBtn.SetHidden(custom);
@@ -1854,7 +1716,7 @@ namespace color_hud {
 			state.lastHudHandle = ctx.handle;
 			state.installed = false;
 		}
-		ctx.RunScript(js, `ColorHud_${label}`);
+		ctx.RunScript(js, `ColorHud_${label}_${++state.runSeq}`);
 		return true;
 	}
 
@@ -1915,8 +1777,9 @@ namespace color_hud {
 			hue: pal.hue,
 			sat: (pal.sat / 100).toFixed(2),
 			bri: (pal.bri / 100).toFixed(2),
+			debug: ui.debug.GetValue(),
 		};
-		return `(function(){var r=$.GetContextPanel();while(r&&r.GetParent&&r.GetParent()){r=r.GetParent();}return !!(r&&r.__hc&&r.__hc.ver===14&&r.__hc.apply(${JSON.stringify(cfg)}));})();`;
+		return `(function(){try{var r=$.GetContextPanel();while(r&&r.GetParent&&r.GetParent()){r=r.GetParent();}if(!r){return false;}if(!r.__hc||r.__hc.ver!==14){${INSTALL_JS}}if(!r.__hc||!r.__hc.apply){return false;}var cfg=${JSON.stringify(cfg)};r.__hc.apply(cfg);if(cfg.debug){$.Msg("[Color Hud] apply "+cfg.accent+" bg="+cfg.shopBg);}return true;}catch(e){$.Msg("[Color Hud] apply error: "+e);return false;}})();`;
 	}
 
 	function makeSig(pal: Palette): string {
@@ -1949,7 +1812,7 @@ namespace color_hud {
 		const [x, y] = ctx.GetPosition();
 		const [w, h] = ctx.GetSize();
 		Log.Write(`${TAG} ROOT id=${ctx.GetID()} x=${Math.round(x)} y=${Math.round(y)} w=${Math.round(w)} h=${Math.round(h)}`);
-		ctx.RunScript(DUMP_JS, 'ColorHud_Dump');
+		ctx.RunScript(DUMP_JS, `ColorHud_Dump_${++state.runSeq}`);
 	}
 
 	function mouseClickActive(): boolean {
@@ -2049,7 +1912,6 @@ namespace color_hud {
 
 	ui.enable.OnChange(refreshDisabled, true);
 	ui.preset.OnChange(refreshDisabled);
-	ui.themeSpread.OnChange(() => syncMouseColors());
 	ui.accent.OnChange(refreshDisabled);
 	ui.border.OnChange(refreshDisabled);
 	ui.zones.OnChange(refreshDisabled);
@@ -2155,6 +2017,7 @@ namespace color_hud {
 			if (!runJs(RESET_JS, 'ResetLegacy')) return;
 			state.clearedLegacy = true;
 			state.installed = false;
+			return;
 		}
 
 		const now = nowSec();
@@ -2194,7 +2057,7 @@ namespace color_hud {
 		if (!state.force && !changed && state.installed) {
 			if (now < state.nextScan) return;
 			state.nextScan = now + 0.15;
-			ctx.RunScript(TICK_JS, 'ColorHud_Tick');
+			ctx.RunScript(TICK_JS);
 			return;
 		}
 
@@ -2203,12 +2066,8 @@ namespace color_hud {
 		state.nextApply = now + 0.06;
 		state.nextScan = now + 0.15;
 
-		if (!state.installed) {
-			ctx.RunScript(INSTALL_JS, 'ColorHud_Install');
-			state.installed = true;
-		}
-
-		ctx.RunScript(buildApplyCall(pal), 'ColorHud_Apply');
+		ctx.RunScript(buildApplyCall(pal), `ColorHud_Apply_${++state.runSeq}`);
+		state.installed = true;
 		state.lastSig = sig;
 		if (changed && now >= state.nextLog) {
 			state.nextLog = now + 0.65;
