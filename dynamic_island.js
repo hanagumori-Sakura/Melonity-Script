@@ -11,11 +11,11 @@ var dynamic_island;
     const TAG = '[Dynamic Island]';
     const DEFAULT_ASSETS_DIR = 'C:\\Melonity\\launcher_files\\melonity_dota2\\images';
     const ICON_DIR = '~/images/dynamic_island';
-    const PATH_ROOT = ['Scripts', 'Dynamic Island'];
-    const PATH_BRIDGE = ['Scripts', 'Dynamic Island', 'Bridge'];
-    const PATH_DISPLAY = ['Scripts', 'Dynamic Island', 'Display'];
-    const PATH_LYRICS = ['Scripts', 'Dynamic Island', 'Lyrics'];
-    const PATH_WAVE = ['Scripts', 'Dynamic Island', 'Visualizer'];
+    const PATH_ROOT = ['General', 'Dynamic Island'];
+    const PATH_BRIDGE = ['General', 'Dynamic Island', 'Bridge'];
+    const PATH_DISPLAY = ['General', 'Dynamic Island', 'Display'];
+    const PATH_LYRICS = ['General', 'Dynamic Island', 'Lyrics'];
+    const PATH_WAVE = ['General', 'Dynamic Island', 'Visualizer'];
     const K = {
         ROUND_ALL: Enum.RoundCorners.All,
         SNAP_PX: 8,
@@ -431,11 +431,11 @@ var dynamic_island;
             Log.Write(`${TAG} ${text}`);
         }
     }
-    Menu.SetPathLocale(PATH_ROOT, 'ru', ['Скрипты', 'Dynamic Island']);
-    Menu.SetPathLocale(PATH_BRIDGE, 'ru', ['Скрипты', 'Dynamic Island', 'Мост и управление']);
-    Menu.SetPathLocale(PATH_DISPLAY, 'ru', ['Скрипты', 'Dynamic Island', 'Отображение']);
-    Menu.SetPathLocale(PATH_LYRICS, 'ru', ['Скрипты', 'Dynamic Island', 'Текст песни']);
-    Menu.SetPathLocale(PATH_WAVE, 'ru', ['Скрипты', 'Dynamic Island', 'Визуалайзер']);
+    Menu.SetPathLocale(PATH_ROOT, 'ru', ['General', 'Dynamic Island']);
+    Menu.SetPathLocale(PATH_BRIDGE, 'ru', ['General', 'Dynamic Island', 'Мост и управление']);
+    Menu.SetPathLocale(PATH_DISPLAY, 'ru', ['General', 'Dynamic Island', 'Отображение']);
+    Menu.SetPathLocale(PATH_LYRICS, 'ru', ['General', 'Dynamic Island', 'Текст песни']);
+    Menu.SetPathLocale(PATH_WAVE, 'ru', ['General', 'Dynamic Island', 'Визуалайзер']);
     Menu.SetImage(PATH_ROOT, `${ICON_DIR}/note.svg`);
     const ui = {
         enable: Menu.AddToggle(PATH_BRIDGE, 'Enable', true)
