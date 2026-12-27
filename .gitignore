@@ -2,6 +2,10 @@ node_modules/
 dist/
 declarations/
 lyrics_cache/
+package.json
+package-lock.json
+tsconfig.json
+webpack.config.js
 *.log
 *.local
 .DS_Store
