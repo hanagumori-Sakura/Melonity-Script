@@ -564,36 +564,45 @@ namespace dynamic_island {
 	}
 
 	Menu.SetPathLocale(PATH_ROOT, 'ru', ['Скрипты', 'Dynamic Island']);
-	Menu.SetPathLocale(PATH_BRIDGE, 'ru', ['Скрипты', 'Dynamic Island', 'Мост']);
+	Menu.SetPathLocale(PATH_BRIDGE, 'ru', ['Скрипты', 'Dynamic Island', 'Мост и управление']);
 	Menu.SetPathLocale(PATH_DISPLAY, 'ru', ['Скрипты', 'Dynamic Island', 'Отображение']);
-	Menu.SetPathLocale(PATH_LYRICS, 'ru', ['Скрипты', 'Dynamic Island', 'Текст']);
+	Menu.SetPathLocale(PATH_LYRICS, 'ru', ['Скрипты', 'Dynamic Island', 'Текст песни']);
 	Menu.SetPathLocale(PATH_WAVE, 'ru', ['Скрипты', 'Dynamic Island', 'Визуалайзер']);
 	Menu.SetImage(PATH_ROOT, `${ICON_DIR}/note.svg`);
 
 	const ui = {
 		enable: Menu.AddToggle(PATH_BRIDGE, 'Enable', true)
 			.SetGeneral(true)
-			.SetNameLocale('ru', 'Включить'),
+			.SetNameLocale('ru', 'Включить')
+			.MergeWithNext(),
 		statusLabel: Menu.AddLabel(PATH_BRIDGE, 'Status: Connecting...')
-			.SetNameLocale('ru', 'Статус: Подключение...'),
+			.SetNameLocale('ru', 'Статус: Подключение...')
+			.MergeWithNext(),
 		port: Menu.AddInputBox(PATH_BRIDGE, 'Local port', String(K.DEFAULT_PORT))
 			.SetNameLocale('ru', 'Локальный порт')
-			.SetTip('Must match DynamicIslandBridge.exe (default 47321).', 'en')
-			.SetTip('Должен совпадать с DynamicIslandBridge.exe (по умолчанию 47321).', 'ru'),
+			.SetTip('Default: 47321', 'en')
+			.SetTip('По умолчанию: 47321', 'ru')
+			.MergeWithNext(),
 		assetsDir: Menu.AddInputBox(PATH_BRIDGE, 'Assets folder', DEFAULT_ASSETS_DIR)
-			.SetNameLocale('ru', 'Папка изображений')
-			.SetTip('Melonity images folder where bridge saves album covers.', 'en')
-			.SetTip('Папка images Melonity, куда мост сохраняет обложки.', 'ru'),
+			.SetNameLocale('ru', 'Папка обложек')
+			.SetTip('Melonity images folder', 'en')
+			.SetTip('Папка images Melonity', 'ru')
+			.MergeWithNext(),
 		reconnectBtn: Menu.AddButton(PATH_BRIDGE, 'Reconnect', () => reconnectNow())
-			.SetNameLocale('ru', 'Переподключить'),
+			.SetNameLocale('ru', 'Переподключить')
+			.MergeWithNext(),
 		bindToggle: Menu.AddKeyBind(PATH_BRIDGE, 'Play / Pause', Enum.ButtonCode.KEY_NONE)
-			.SetNameLocale('ru', 'Пауза / Плей'),
+			.SetNameLocale('ru', 'Пауза / Плей')
+			.MergeWithNext(),
 		bindNext: Menu.AddKeyBind(PATH_BRIDGE, 'Next track', Enum.ButtonCode.KEY_NONE)
-			.SetNameLocale('ru', 'Следующий трек'),
+			.SetNameLocale('ru', 'Следующий трек')
+			.MergeWithNext(),
 		bindPrev: Menu.AddKeyBind(PATH_BRIDGE, 'Previous track', Enum.ButtonCode.KEY_NONE)
-			.SetNameLocale('ru', 'Предыдущий трек'),
+			.SetNameLocale('ru', 'Предыдущий трек')
+			.MergeWithNext(),
 		bindExpand: Menu.AddKeyBind(PATH_BRIDGE, 'Expand / Collapse', Enum.ButtonCode.KEY_NONE)
-			.SetNameLocale('ru', 'Раскрыть / Свернуть'),
+			.SetNameLocale('ru', 'Раскрыть / Свернуть')
+			.MergeWithNext(),
 		debug: Menu.AddToggle(PATH_BRIDGE, 'Debug log', false)
 			.SetNameLocale('ru', 'Отладочный лог')
 			.SetColumn(0),
@@ -798,6 +807,15 @@ namespace dynamic_island {
 			.SetNameLocale('ru', 'Длина линий (%)')
 			.SetColumn(1),
 	};
+
+	const folderBridge = Menu.GetFolder(PATH_BRIDGE);
+	const folderDisplay = Menu.GetFolder(PATH_DISPLAY);
+	const folderLyrics = Menu.GetFolder(PATH_LYRICS);
+	const folderWave = Menu.GetFolder(PATH_WAVE);
+	if (folderBridge) folderBridge.SetFolderTitleTranslated('ru', 'Мост и управление').SetColumn(0).SetOrdering(0);
+	if (folderDisplay) folderDisplay.SetFolderTitleTranslated('ru', 'Отображение').SetColumn(1).SetOrdering(1);
+	if (folderLyrics) folderLyrics.SetFolderTitleTranslated('ru', 'Текст песни').SetColumn(0).SetOrdering(2);
+	if (folderWave) folderWave.SetFolderTitleTranslated('ru', 'Визуалайзер').SetColumn(1).SetOrdering(3);
 
 	const flagCover = () => ui.displayToggles.GetSlotValueByIndex(0);
 	const flagCoverAccent = () => ui.displayToggles.GetSlotValueByIndex(1);
@@ -1281,8 +1299,14 @@ namespace dynamic_island {
 		const on = ui.enable.GetValue();
 		const lyr = on && flagLyrics();
 		const sep = lyr && flagLyricsSeparate();
+		const subMode = ui.lyricsMode.GetValue() === 1;
 		const customPos = sep && ui.lyricsPlace.GetValue() === 2;
 		const waveOn = on && flagWave();
+		const waveColMode = ui.waveColorMode.GetValue();
+		const waveStyle = ui.waveStyle.GetValue();
+		const showWaveColor = waveColMode === 1 || waveColMode === 2;
+		const showWaveLength = waveStyle === 0 || waveStyle === 2 || waveStyle === 5;
+		const showPillWidth = lyr && flagLyricsCompact();
 
 		ui.port.SetDisabled(!on);
 		ui.assetsDir.SetDisabled(!on);
@@ -1313,23 +1337,27 @@ namespace dynamic_island {
 		ui.lyricsX.SetDisabled(!customPos);
 		ui.lyricsY.SetDisabled(!customPos);
 		ui.lyricsFontSize.SetDisabled(!sep);
-		ui.lyricsLines.SetDisabled(!sep);
+		ui.lyricsLines.SetHidden(subMode);
+		ui.lyricsLines.SetDisabled(!sep || subMode);
 		ui.lyricsWidth.SetDisabled(!sep);
 		ui.lyricsOffset.SetDisabled(!lyr);
-		ui.lyricWidth.SetDisabled(!on);
+		ui.lyricWidth.SetHidden(!showPillWidth);
+		ui.lyricWidth.SetDisabled(!showPillWidth);
 		ui.lyricsReloadBtn.SetDisabled(!lyr);
 
 		ui.waveToggles.SetDisabled(!on);
 		ui.waveStyle.SetDisabled(!waveOn);
 		ui.waveColorMode.SetDisabled(!waveOn);
-		ui.waveCustomColor.SetDisabled(!waveOn);
+		ui.waveCustomColor.SetHidden(!showWaveColor);
+		ui.waveCustomColor.SetDisabled(!waveOn || !showWaveColor);
 		ui.waveIntensity.SetDisabled(!waveOn);
 		ui.waveOpacity.SetDisabled(!waveOn);
 		ui.waveSpeed.SetDisabled(!waveOn);
 		ui.waveCount.SetDisabled(!waveOn);
 		ui.waveThickness.SetDisabled(!waveOn);
 		ui.waveOffset.SetDisabled(!waveOn);
-		ui.waveLength.SetDisabled(!waveOn);
+		ui.waveLength.SetHidden(!showWaveLength);
+		ui.waveLength.SetDisabled(!waveOn || !showWaveLength);
 
 		if (!on) {
 			state.connState = 'off';
@@ -1358,7 +1386,10 @@ namespace dynamic_island {
 			requestLyrics(state.track.key);
 		}
 	});
+	ui.lyricsMode.OnChange(refreshDisabled);
 	ui.waveToggles.OnChange(refreshDisabled);
+	ui.waveStyle.OnChange(refreshDisabled);
+	ui.waveColorMode.OnChange(refreshDisabled);
 	ui.lyricsPlace.OnChange((st) => {
 		storage.lyricsCustom = st.newValue === 2;
 		saveStorageKey('lyricsCustom', storage.lyricsCustom);
