@@ -9,14 +9,7 @@ const colorHudScript: ScriptDescription = {};
 namespace color_hud {
 	const TAG = '[Color Hud]';
 
-	const PATH_MAIN = ['General', 'ColorHud', 'Main'];
-	const PATH_PALETTE = ['General', 'ColorHud', 'Palette'];
-	const PATH_FILTER = ['General', 'ColorHud', 'Texture Filter'];
-	const PATH_MOUSE = ['General', 'ColorHud', 'Mouse Effects'];
-	const PATH_ZONES = ['General', 'ColorHud', 'HUD Zones'];
-	const PATH_HUD = ['General', 'ColorHud', 'Lower HUD'];
-	const PATH_SHOP = ['General', 'ColorHud', 'Shop & Stash'];
-	const PATH_BARS = ['General', 'ColorHud', 'Scoreboard & Bars'];
+	const PATH = ['General', 'ColorHud'];
 
 	const CONVAR_MOUSE_CLICKS = 'cl_show_mouseclick_effects';
 	const CONVAR_SIMPLE_BOX = 'dota_draw_simple_selection_box';
@@ -1257,24 +1250,17 @@ namespace color_hud {
 		return state.themeBase;
 	}
 
-	Menu.SetPathLocale(PATH_MAIN, 'ru', ['General', 'ColorHud', 'Основное']);
-	Menu.SetPathLocale(PATH_PALETTE, 'ru', ['General', 'ColorHud', 'Палитра']);
-	Menu.SetPathLocale(PATH_FILTER, 'ru', ['General', 'ColorHud', 'Фильтр текстур']);
-	Menu.SetPathLocale(PATH_MOUSE, 'ru', ['General', 'ColorHud', 'Эффекты мыши']);
-	Menu.SetPathLocale(PATH_ZONES, 'ru', ['General', 'ColorHud', 'Элементы HUD']);
-	Menu.SetPathLocale(PATH_HUD, 'ru', ['General', 'ColorHud', 'Нижний HUD']);
-	Menu.SetPathLocale(PATH_SHOP, 'ru', ['General', 'ColorHud', 'Лавка и стеш']);
-	Menu.SetPathLocale(PATH_BARS, 'ru', ['General', 'ColorHud', 'TAB, топбар и полоски']);
+	Menu.SetPathLocale(PATH, 'ru', ['General', 'ColorHud']);
 
 	const ui = {
-		enable: Menu.AddToggle(PATH_MAIN, 'Enable', false)
+		enable: Menu.AddToggle(PATH, 'Color Hud', false)
+			.SetNoTitle(true)
 			.SetGeneral(true)
-			.SetNameLocale('ru', 'Включить')
-			.SetTip2('Recolors in-game HUD, shop, scoreboard and chat live', 'en')
-			.SetTip2('Перекрашивает HUD, лавку, TAB и чат прямо в матче', 'ru')
+			.SetTip('Live Panorama recolor for HUD, shop, TAB and chat', 'en')
+			.SetTip('Перекраска HUD, лавки, TAB и чата прямо в матче', 'ru')
 			.MergeWithNext(),
 		preset: Menu.AddComboBox(
-			PATH_MAIN,
+			PATH,
 			'Preset',
 			['Custom', 'Noir Rose', 'Sakura Yozakura', 'Crimson Velvet', 'Midnight Cyan', 'Matcha Sage', 'Amethyst', 'Obsidian Gold', 'Cheat Theme'],
 			2
@@ -1284,105 +1270,72 @@ namespace color_hud {
 			.SetTip2('Ready palette, Melonity theme palette or custom colors', 'en')
 			.SetTip2('Готовая палитра, цвета в стиле Melonity или ручной выбор', 'ru')
 			.MergeWithNext(),
-		themeSpread: Menu.AddSlider(PATH_MAIN, 'Color spread (%)', 50, 150, 100, 1)
+		themeSpread: Menu.AddSlider(PATH, 'Color spread (%)', 50, 150, 100, 1)
 			.SetNameLocale('ru', 'Разброс цветов (%)')
 			.SetTip2('How far secondary colors diverge from the theme accent', 'en')
 			.SetTip2('Насколько сильно остальные цвета расходятся от акцента темы', 'ru')
 			.MergeWithNext(),
-		wash: Menu.AddSlider(PATH_MAIN, 'Skin tint strength (%)', 0, 100, 55, 1)
+		wash: Menu.AddSlider(PATH, 'Skin tint strength (%)', 0, 100, 55, 1)
 			.SetNameLocale('ru', 'Сила тонировки (%)')
 			.SetTip2('How strongly the accent tints textured HUD art', 'en')
 			.SetTip2('Насколько сильно акцент красит текстуры HUD', 'ru')
 			.MergeWithNext(),
-		bgAlpha: Menu.AddSlider(PATH_MAIN, 'Background opacity (%)', 20, 100, 86, 1)
+		bgAlpha: Menu.AddSlider(PATH, 'Background opacity (%)', 20, 100, 86, 1)
 			.SetNameLocale('ru', 'Непрозрачность фона (%)')
 			.SetTip2('Opacity of recolored shop, scoreboard and panel backgrounds', 'en')
 			.SetTip2('Плотность заливки лавки, TAB и панелей', 'ru')
 			.MergeWithNext(),
-		copyBtn: Menu.AddButton(PATH_MAIN, 'Copy preset to Custom', () => copyPresetToCustom())
+		copyBtn: Menu.AddButton(PATH, 'Copy preset to Custom', () => copyPresetToCustom())
 			.SetNameLocale('ru', 'Скопировать пресет в Свой')
 			.SetTip2('Load active preset colors into all pickers and switch to Custom', 'en')
 			.SetTip2('Перенести цвета текущего пресета во все палитры и переключить на Свой', 'ru')
 			.MergeWithNext(),
-		reapplyBtn: Menu.AddButton(PATH_MAIN, 'Reapply now', () => {
+		reapplyBtn: Menu.AddButton(PATH, 'Reapply now', () => {
 			state.installed = false;
 			state.force = true;
 		})
 			.SetNameLocale('ru', 'Применить сейчас')
 			.MergeWithNext(),
-		resetBtn: Menu.AddButton(PATH_MAIN, 'Reset HUD', () => {
+		resetBtn: Menu.AddButton(PATH, 'Reset HUD', () => {
 			state.wantReset = true;
 		})
 			.SetNameLocale('ru', 'Сбросить HUD')
 			.SetTip2('Restore original Dota 2 or installed mod colors', 'en')
 			.SetTip2('Вернуть исходные цвета Dota 2 или мода', 'ru')
 			.MergeWithNext(),
-		dumpBtn: Menu.AddButton(PATH_MAIN, 'Log panel bounds', () => {
+		dumpBtn: Menu.AddButton(PATH, 'Log panel bounds', () => {
 			state.dumpAt = nowSec() + 4;
 		})
 			.SetNameLocale('ru', 'Лог размеров панелей')
 			.SetTip2('Writes exact IDs and sizes to the Dota console after 4s', 'en')
 			.SetTip2('Запишет ID и размеры панелей в консоль Dota через 4 с', 'ru')
 			.MergeWithNext(),
-		debug: Menu.AddToggle(PATH_MAIN, 'Debug log', false)
+		debug: Menu.AddToggle(PATH, 'Debug log', false)
 			.SetNameLocale('ru', 'Отладка в лог')
 			.SetColumn(0),
 
-		accent: Menu.AddColorPicker(PATH_PALETTE, 'Accent color', new Color(246, 155, 185, 255))
-			.SetNameLocale('ru', 'Основной акцент')
-			.SetTip2('Tints HUD skins, buttons, frames and XP ring', 'en')
-			.SetTip2('Оттенок скинов HUD, кнопок, рамок и кольца опыта', 'ru')
+		zonesTitle: Menu.AddLabel(PATH, 'HUD Zones')
+			.SetNoTitle(true)
+			.SetNameLocale('ru', 'Элементы HUD')
+			.SetTip('Toggle which parts of the interface get recolored', 'en')
+			.SetTip('Выбери, какие элементы интерфейса перекрашивать', 'ru')
 			.MergeWithNext(),
-		bg: Menu.AddColorPicker(PATH_PALETTE, 'Panel background', new Color(20, 14, 19, 255))
-			.SetNameLocale('ru', 'Фон панелей')
-			.MergeWithNext(),
-		border: Menu.AddColorPicker(PATH_PALETTE, 'Border color', new Color(246, 155, 185, 255))
-			.SetNameLocale('ru', 'Цвет обводок')
-			.MergeWithNext(),
-		text: Menu.AddColorPicker(PATH_PALETTE, 'Text color', new Color(255, 242, 246, 255))
-			.SetNameLocale('ru', 'Цвет текста')
-			.SetColumn(0),
-
-		hue: Menu.AddSlider(PATH_FILTER, 'Hue rotation (deg)', -180, 180, 0, 1)
-			.SetNameLocale('ru', 'Сдвиг тона (deg)')
-			.MergeWithNext(),
-		sat: Menu.AddSlider(PATH_FILTER, 'Saturation (%)', 0, 200, 100, 1)
-			.SetNameLocale('ru', 'Насыщенность (%)')
-			.MergeWithNext(),
-		bri: Menu.AddSlider(PATH_FILTER, 'Brightness (%)', 50, 150, 100, 1)
-			.SetNameLocale('ru', 'Яркость (%)')
-			.SetColumn(0),
-
-		click: Menu.AddToggle(PATH_MOUSE, 'Recolor ground clicks', true)
-			.SetNameLocale('ru', 'Перекрасить клик по земле')
-			.SetTip2('Recolors the right-click movement arrow and trail', 'en')
-			.SetTip2('Красит стрелку и след движения по ПКМ', 'ru')
-			.MergeWithNext(),
-		clickColor: Menu.AddColorPicker(PATH_MOUSE, 'Arrow & trail color', new Color(255, 70, 190, 255))
-			.SetNameLocale('ru', 'Цвет стрелки и следа')
-			.MergeWithNext(),
-		box: Menu.AddToggle(PATH_MOUSE, 'Recolor selection box', true)
-			.SetNameLocale('ru', 'Перекрасить рамку выделения')
-			.SetTip2('Draws a custom drag-selection rectangle', 'en')
-			.SetTip2('Рисует собственную рамку выделения', 'ru')
-			.MergeWithNext(),
-		boxColor: Menu.AddColorPicker(PATH_MOUSE, 'Box border color', new Color(255, 255, 255, 255))
-			.SetNameLocale('ru', 'Цвет рамки')
-			.MergeWithNext(),
-		boxWidth: Menu.AddSlider(PATH_MOUSE, 'Box border width (px)', 1, 8, 3, 1)
-			.SetNameLocale('ru', 'Толщина рамки (px)')
-			.MergeWithNext(),
-		boxFill: Menu.AddColorPicker(PATH_MOUSE, 'Box fill color', new Color(255, 255, 255, 25))
-			.SetNameLocale('ru', 'Цвет заливки')
-			.SetColumn(0),
-
 		zones: Menu.AddToggleBlock(
-			PATH_ZONES,
-			['Lower HUD', 'Shop', 'Scoreboard', 'Top bar', 'Chat/Glyph', 'Bosses', 'HP/MP bars', 'Filter'],
+			PATH,
+			['Lower HUD', 'Shop & stash', 'Scoreboard (TAB)', 'Top bar & clock', 'Chat, courier, glyph', 'Roshan & Tormentor', 'HP / MP bars', 'Texture color filter'],
 			[true, true, true, true, true, true, true, true],
-			false
+			true
 		)
-			.SetToggleBlockLocale('ru', ['Нижний HUD', 'Лавка', 'TAB', 'Топбар', 'Чат/глиф', 'Боссы', 'HP/MP', 'Фильтр'])
+			.SetToggleBlockLocale('ru', [
+				'Нижний HUD',
+				'Лавка и стеш',
+				'Таблица счёта (TAB)',
+				'Топбар и часы',
+				'Чат, курьер, глиф',
+				'Рошан и терзатель',
+				'Полоски HP / MP',
+				'Фильтр текстур',
+			])
 			.SetToggleBlockTipsTranslated('ru', [
 				'Рамка портрета, скины способностей, инвентаря и боковины',
 				'Окно лавки, быстрая покупка, стики-слот и стеш',
@@ -1395,71 +1348,150 @@ namespace color_hud {
 			])
 			.SetColumn(1),
 
-		hudBorder: Menu.AddColorPicker(PATH_HUD, 'HUD borders', new Color(246, 155, 185, 255))
+		click: Menu.AddToggle(PATH, 'Ground click effect', true)
+			.SetNoTitle(true)
+			.SetNameLocale('ru', 'Клик по земле')
+			.SetTip('Recolors the right-click movement arrow and trail', 'en')
+			.SetTip('Красит стрелку и след движения по ПКМ', 'ru')
+			.MergeWithNext(),
+		clickColor: Menu.AddColorPicker(PATH, 'Arrow & trail color', new Color(255, 70, 190, 255))
+			.SetNameLocale('ru', 'Цвет стрелки и следа')
+			.MergeWithNext(),
+		box: Menu.AddToggle(PATH, 'Selection box', true)
+			.SetNameLocale('ru', 'Рамка выделения')
+			.SetTip('Draws a custom drag-selection rectangle', 'en')
+			.SetTip('Рисует собственную рамку выделения', 'ru')
+			.MergeWithNext(),
+		boxColor: Menu.AddColorPicker(PATH, 'Box border color', new Color(255, 255, 255, 255))
+			.SetNameLocale('ru', 'Цвет рамки')
+			.MergeWithNext(),
+		boxWidth: Menu.AddSlider(PATH, 'Box border width (px)', 1, 8, 3, 1)
+			.SetNameLocale('ru', 'Толщина рамки (px)')
+			.MergeWithNext(),
+		boxFill: Menu.AddColorPicker(PATH, 'Box fill color', new Color(255, 255, 255, 25))
+			.SetNameLocale('ru', 'Цвет заливки')
+			.SetColumn(0),
+
+		filterTitle: Menu.AddLabel(PATH, 'Texture Color Filter')
+			.SetNoTitle(true)
+			.SetNameLocale('ru', 'Фильтр текстур')
+			.SetTip('Shifts hue, saturation and brightness of HUD skins', 'en')
+			.SetTip('Сдвиг оттенка, насыщенности и яркости скинов HUD', 'ru')
+			.MergeWithNext(),
+		hue: Menu.AddSlider(PATH, 'Hue rotation (deg)', -180, 180, 0, 1)
+			.SetNameLocale('ru', 'Сдвиг тона (deg)')
+			.MergeWithNext(),
+		sat: Menu.AddSlider(PATH, 'Saturation (%)', 0, 200, 100, 1)
+			.SetNameLocale('ru', 'Насыщенность (%)')
+			.MergeWithNext(),
+		bri: Menu.AddSlider(PATH, 'Brightness (%)', 50, 150, 100, 1)
+			.SetNameLocale('ru', 'Яркость (%)')
+			.SetColumn(1),
+
+		paletteTitle: Menu.AddLabel(PATH, 'Custom Palette')
+			.SetNoTitle(true)
+			.SetNameLocale('ru', 'Своя палитра')
+			.SetTip('Base colors for HUD, backgrounds, borders and text', 'en')
+			.SetTip('Основные цвета HUD, фона, обводок и текста', 'ru')
+			.MergeWithNext(),
+		accent: Menu.AddColorPicker(PATH, 'Accent color', new Color(246, 155, 185, 255))
+			.SetNameLocale('ru', 'Основной акцент')
+			.SetTip2('Tints HUD skins, buttons, frames and XP ring', 'en')
+			.SetTip2('Оттенок скинов HUD, кнопок, рамок и кольца опыта', 'ru')
+			.MergeWithNext(),
+		bg: Menu.AddColorPicker(PATH, 'Panel background', new Color(20, 14, 19, 255))
+			.SetNameLocale('ru', 'Фон панелей')
+			.MergeWithNext(),
+		border: Menu.AddColorPicker(PATH, 'Border color', new Color(246, 155, 185, 255))
+			.SetNameLocale('ru', 'Цвет обводок')
+			.MergeWithNext(),
+		text: Menu.AddColorPicker(PATH, 'Text color', new Color(255, 242, 246, 255))
+			.SetNameLocale('ru', 'Цвет текста')
+			.SetColumn(0),
+
+		hudColorsTitle: Menu.AddLabel(PATH, 'Lower HUD Colors')
+			.SetNoTitle(true)
+			.SetNameLocale('ru', 'Цвета нижнего HUD')
+			.SetTip('Borders, ability frames, innate, Scepter and Shard', 'en')
+			.SetTip('Рамки, способности, врождённая, скипетр и шард', 'ru')
+			.MergeWithNext(),
+		hudBorder: Menu.AddColorPicker(PATH, 'HUD borders', new Color(246, 155, 185, 255))
 			.SetNameLocale('ru', 'Рамки HUD и скиллов')
 			.MergeWithNext(),
-		abilityBorder: Menu.AddColorPicker(PATH_HUD, 'Ability borders', new Color(246, 155, 185, 255))
+		abilityBorder: Menu.AddColorPicker(PATH, 'Ability borders', new Color(246, 155, 185, 255))
 			.SetNameLocale('ru', 'Обводка способностей')
 			.SetTip2('Colors active ability frames, charge borders and bevel glow', 'en')
 			.SetTip2('Красит рамки активных способностей, зарядов и свечение фаски', 'ru')
 			.MergeWithNext(),
-		innate: Menu.AddColorPicker(PATH_HUD, 'Innate ability', new Color(246, 155, 185, 255))
+		innate: Menu.AddColorPicker(PATH, 'Innate ability', new Color(246, 155, 185, 255))
 			.SetNameLocale('ru', 'Врождённая способность')
 			.MergeWithNext(),
-		scepter: Menu.AddColorPicker(PATH_HUD, 'Scepter (unowned)', new Color(246, 155, 185, 255))
+		scepter: Menu.AddColorPicker(PATH, 'Scepter (unowned)', new Color(246, 155, 185, 255))
 			.SetNameLocale('ru', 'Скипетр до покупки')
 			.MergeWithNext(),
-		scepterOn: Menu.AddColorPicker(PATH_HUD, 'Scepter (owned)', new Color(246, 155, 185, 255))
+		scepterOn: Menu.AddColorPicker(PATH, 'Scepter (owned)', new Color(246, 155, 185, 255))
 			.SetNameLocale('ru', 'Скипетр после покупки')
 			.MergeWithNext(),
-		shard: Menu.AddColorPicker(PATH_HUD, 'Shard (unowned)', new Color(246, 155, 185, 255))
+		shard: Menu.AddColorPicker(PATH, 'Shard (unowned)', new Color(246, 155, 185, 255))
 			.SetNameLocale('ru', 'Шард до покупки')
 			.MergeWithNext(),
-		shardOn: Menu.AddColorPicker(PATH_HUD, 'Shard (owned)', new Color(246, 155, 185, 255))
+		shardOn: Menu.AddColorPicker(PATH, 'Shard (owned)', new Color(246, 155, 185, 255))
 			.SetNameLocale('ru', 'Шард после покупки')
 			.SetColumn(1),
 
-		gold: Menu.AddColorPicker(PATH_SHOP, 'Gold & buyback', new Color(246, 155, 185, 255))
+		shopColorsTitle: Menu.AddLabel(PATH, 'Shop & Stash Colors')
+			.SetNoTitle(true)
+			.SetNameLocale('ru', 'Цвета лавки и стеша')
+			.SetTip('Gold, buyback, shop surfaces and borders', 'en')
+			.SetTip('Золото, байбэк, фон и рамки лавки', 'ru')
+			.MergeWithNext(),
+		gold: Menu.AddColorPicker(PATH, 'Gold & buyback', new Color(246, 155, 185, 255))
 			.SetNameLocale('ru', 'Золото и байбэк')
 			.MergeWithNext(),
-		shopBg: Menu.AddColorPicker(PATH_SHOP, 'Shop background', new Color(20, 14, 19, 255))
+		shopBg: Menu.AddColorPicker(PATH, 'Shop background', new Color(20, 14, 19, 255))
 			.SetNameLocale('ru', 'Фон лавки')
 			.MergeWithNext(),
-		shopBorder: Menu.AddColorPicker(PATH_SHOP, 'Shop borders', new Color(246, 155, 185, 255))
+		shopBorder: Menu.AddColorPicker(PATH, 'Shop borders', new Color(246, 155, 185, 255))
 			.SetNameLocale('ru', 'Рамки лавки')
-			.SetColumn(1),
+			.SetColumn(0),
 
-		tabBg: Menu.AddColorPicker(PATH_BARS, 'TAB background', new Color(20, 14, 19, 255))
+		barsColorsTitle: Menu.AddLabel(PATH, 'Scoreboard, Topbar & Bars')
+			.SetNoTitle(true)
+			.SetNameLocale('ru', 'TAB, топбар и полоски')
+			.SetTip('Scoreboard, day/night icon, glyph, HP/MP bars and level', 'en')
+			.SetTip('TAB, иконка дня/ночи, глиф, полоски HP/MP и уровень', 'ru')
+			.MergeWithNext(),
+		tabBg: Menu.AddColorPicker(PATH, 'TAB background', new Color(20, 14, 19, 255))
 			.SetNameLocale('ru', 'Фон TAB')
 			.MergeWithNext(),
-		tabBorder: Menu.AddColorPicker(PATH_BARS, 'TAB borders', new Color(246, 155, 185, 255))
+		tabBorder: Menu.AddColorPicker(PATH, 'TAB borders', new Color(246, 155, 185, 255))
 			.SetNameLocale('ru', 'Рамки TAB')
 			.MergeWithNext(),
-		tod: Menu.AddColorPicker(PATH_BARS, 'Day / Night icon', new Color(246, 155, 185, 255))
+		tod: Menu.AddColorPicker(PATH, 'Day / Night icon', new Color(246, 155, 185, 255))
 			.SetNameLocale('ru', 'Иконка День / Ночь')
 			.MergeWithNext(),
-		topText: Menu.AddColorPicker(PATH_BARS, 'Score & clock text', new Color(255, 242, 246, 255))
+		topText: Menu.AddColorPicker(PATH, 'Score & clock text', new Color(255, 242, 246, 255))
 			.SetNameLocale('ru', 'Текст счёта и часов')
 			.MergeWithNext(),
-		glyph: Menu.AddColorPicker(PATH_BARS, 'Glyph / courier tint', new Color(246, 155, 185, 255))
+		glyph: Menu.AddColorPicker(PATH, 'Glyph / courier tint', new Color(246, 155, 185, 255))
 			.SetNameLocale('ru', 'Цвет глифа и курьера')
 			.MergeWithNext(),
-		hp: Menu.AddColorPicker(PATH_BARS, 'HP bar color', new Color(142, 209, 184, 255))
+		hp: Menu.AddColorPicker(PATH, 'HP bar color', new Color(142, 209, 184, 255))
 			.SetNameLocale('ru', 'Цвет HP')
 			.MergeWithNext(),
-		mp: Menu.AddColorPicker(PATH_BARS, 'Mana bar color', new Color(169, 164, 234, 255))
+		mp: Menu.AddColorPicker(PATH, 'Mana bar color', new Color(169, 164, 234, 255))
 			.SetNameLocale('ru', 'Цвет маны')
 			.MergeWithNext(),
-		xp: Menu.AddColorPicker(PATH_BARS, 'XP ring color', new Color(255, 196, 216, 255))
+		xp: Menu.AddColorPicker(PATH, 'XP ring color', new Color(255, 196, 216, 255))
 			.SetNameLocale('ru', 'Цвет кольца опыта')
 			.MergeWithNext(),
-		level: Menu.AddColorPicker(PATH_BARS, 'Hero level', new Color(255, 242, 246, 255))
+		level: Menu.AddColorPicker(PATH, 'Hero level', new Color(255, 242, 246, 255))
 			.SetNameLocale('ru', 'Уровень героя')
 			.MergeWithNext(),
-		hpRegen: Menu.AddColorPicker(PATH_BARS, 'HP regen text', new Color(246, 155, 185, 255))
+		hpRegen: Menu.AddColorPicker(PATH, 'HP regen text', new Color(246, 155, 185, 255))
 			.SetNameLocale('ru', 'Реген HP')
 			.MergeWithNext(),
-		mpRegen: Menu.AddColorPicker(PATH_BARS, 'MP regen text', new Color(255, 196, 216, 255))
+		mpRegen: Menu.AddColorPicker(PATH, 'MP regen text', new Color(255, 196, 216, 255))
 			.SetNameLocale('ru', 'Реген MP')
 			.SetColumn(1),
 	};
@@ -1688,60 +1720,108 @@ namespace color_hud {
 		const zExtra = zoneEnabled(ZONE_EXTRA);
 		const zBars = zoneEnabled(ZONE_BARS);
 		const zFilter = zoneEnabled(ZONE_FILTER);
+		const showBarsCard = custom && (zTab || zTop || zExtra || zBars);
+		const clickOn = ui.click.GetValue();
+		const boxOn = ui.box.GetValue();
 
 		syncMouseColors();
 
 		ui.preset.SetDisabled(!on);
+		ui.themeSpread.SetHidden(!theme);
 		ui.themeSpread.SetDisabled(!on || !theme);
 		ui.wash.SetDisabled(!on);
 		ui.bgAlpha.SetDisabled(!on);
+		ui.copyBtn.SetHidden(custom);
 		ui.copyBtn.SetDisabled(!on || custom);
 		ui.reapplyBtn.SetDisabled(!on);
 		ui.resetBtn.SetDisabled(!on);
 		ui.dumpBtn.SetDisabled(!on);
 		ui.debug.SetDisabled(!on);
 
-		ui.accent.SetDisabled(!on || !custom);
-		ui.bg.SetDisabled(!on || !custom);
-		ui.border.SetDisabled(!on || !custom);
-		ui.text.SetDisabled(!on || !custom);
-
+		ui.zonesTitle.SetDisabled(!on);
 		ui.zones.SetDisabled(!on);
 
-		ui.hudBorder.SetDisabled(!on || !zHud || !custom);
-		ui.abilityBorder.SetDisabled(!on || !zHud || !custom);
-		ui.innate.SetDisabled(!on || !zHud || !custom);
-		ui.scepter.SetDisabled(!on || !zHud || !custom);
-		ui.scepterOn.SetDisabled(!on || !zHud || !custom);
-		ui.shard.SetDisabled(!on || !zHud || !custom);
-		ui.shardOn.SetDisabled(!on || !zHud || !custom);
+		ui.click.SetDisabled(!on);
+		ui.clickColor.SetHidden(!clickOn);
+		ui.clickColor.SetDisabled(!on || !clickOn);
+		ui.box.SetDisabled(!on);
+		ui.boxColor.SetHidden(!boxOn);
+		ui.boxColor.SetDisabled(!on || !boxOn);
+		ui.boxWidth.SetHidden(!boxOn);
+		ui.boxWidth.SetDisabled(!on || !boxOn);
+		ui.boxFill.SetHidden(!boxOn);
+		ui.boxFill.SetDisabled(!on || !boxOn);
 
-		ui.gold.SetDisabled(!on || !zShop || !custom);
-		ui.shopBg.SetDisabled(!on || !zShop || !custom);
-		ui.shopBorder.SetDisabled(!on || !zShop || !custom);
-
-		ui.tabBg.SetDisabled(!on || !zTab || !custom);
-		ui.tabBorder.SetDisabled(!on || !zTab || !custom);
-		ui.tod.SetDisabled(!on || !zTop || !custom);
-		ui.topText.SetDisabled(!on || !zTop || !custom);
-		ui.glyph.SetDisabled(!on || !zExtra || !custom);
-		ui.hp.SetDisabled(!on || !zBars || !custom);
-		ui.mp.SetDisabled(!on || !zBars || !custom);
-		ui.xp.SetDisabled(!on || !zBars || !custom);
-		ui.level.SetDisabled(!on || !zBars || !custom);
-		ui.hpRegen.SetDisabled(!on || !zBars || !custom);
-		ui.mpRegen.SetDisabled(!on || !zBars || !custom);
-
+		ui.filterTitle.SetHidden(!zFilter);
+		ui.filterTitle.SetDisabled(!on || !zFilter);
+		ui.hue.SetHidden(!zFilter);
 		ui.hue.SetDisabled(!on || !zFilter);
+		ui.sat.SetHidden(!zFilter);
 		ui.sat.SetDisabled(!on || !zFilter);
+		ui.bri.SetHidden(!zFilter);
 		ui.bri.SetDisabled(!on || !zFilter);
 
-		ui.click.SetDisabled(!on);
-		ui.clickColor.SetDisabled(!on || !ui.click.GetValue());
-		ui.box.SetDisabled(!on);
-		ui.boxColor.SetDisabled(!on || !ui.box.GetValue());
-		ui.boxWidth.SetDisabled(!on || !ui.box.GetValue());
-		ui.boxFill.SetDisabled(!on || !ui.box.GetValue());
+		ui.paletteTitle.SetHidden(!custom);
+		ui.paletteTitle.SetDisabled(!on || !custom);
+		ui.accent.SetHidden(!custom);
+		ui.accent.SetDisabled(!on || !custom);
+		ui.bg.SetHidden(!custom);
+		ui.bg.SetDisabled(!on || !custom);
+		ui.border.SetHidden(!custom);
+		ui.border.SetDisabled(!on || !custom);
+		ui.text.SetHidden(!custom);
+		ui.text.SetDisabled(!on || !custom);
+
+		ui.hudColorsTitle.SetHidden(!custom || !zHud);
+		ui.hudColorsTitle.SetDisabled(!on || !zHud || !custom);
+		ui.hudBorder.SetHidden(!custom || !zHud);
+		ui.hudBorder.SetDisabled(!on || !zHud || !custom);
+		ui.abilityBorder.SetHidden(!custom || !zHud);
+		ui.abilityBorder.SetDisabled(!on || !zHud || !custom);
+		ui.innate.SetHidden(!custom || !zHud);
+		ui.innate.SetDisabled(!on || !zHud || !custom);
+		ui.scepter.SetHidden(!custom || !zHud);
+		ui.scepter.SetDisabled(!on || !zHud || !custom);
+		ui.scepterOn.SetHidden(!custom || !zHud);
+		ui.scepterOn.SetDisabled(!on || !zHud || !custom);
+		ui.shard.SetHidden(!custom || !zHud);
+		ui.shard.SetDisabled(!on || !zHud || !custom);
+		ui.shardOn.SetHidden(!custom || !zHud);
+		ui.shardOn.SetDisabled(!on || !zHud || !custom);
+
+		ui.shopColorsTitle.SetHidden(!custom || !zShop);
+		ui.shopColorsTitle.SetDisabled(!on || !zShop || !custom);
+		ui.gold.SetHidden(!custom || !zShop);
+		ui.gold.SetDisabled(!on || !zShop || !custom);
+		ui.shopBg.SetHidden(!custom || !zShop);
+		ui.shopBg.SetDisabled(!on || !zShop || !custom);
+		ui.shopBorder.SetHidden(!custom || !zShop);
+		ui.shopBorder.SetDisabled(!on || !zShop || !custom);
+
+		ui.barsColorsTitle.SetHidden(!showBarsCard);
+		ui.barsColorsTitle.SetDisabled(!on || !showBarsCard);
+		ui.tabBg.SetHidden(!custom || !zTab);
+		ui.tabBg.SetDisabled(!on || !zTab || !custom);
+		ui.tabBorder.SetHidden(!custom || !zTab);
+		ui.tabBorder.SetDisabled(!on || !zTab || !custom);
+		ui.tod.SetHidden(!custom || !zTop);
+		ui.tod.SetDisabled(!on || !zTop || !custom);
+		ui.topText.SetHidden(!custom || !zTop);
+		ui.topText.SetDisabled(!on || !zTop || !custom);
+		ui.glyph.SetHidden(!custom || !zExtra);
+		ui.glyph.SetDisabled(!on || !zExtra || !custom);
+		ui.hp.SetHidden(!custom || !zBars);
+		ui.hp.SetDisabled(!on || !zBars || !custom);
+		ui.mp.SetHidden(!custom || !zBars);
+		ui.mp.SetDisabled(!on || !zBars || !custom);
+		ui.xp.SetHidden(!custom || !zBars);
+		ui.xp.SetDisabled(!on || !zBars || !custom);
+		ui.level.SetHidden(!custom || !zBars);
+		ui.level.SetDisabled(!on || !zBars || !custom);
+		ui.hpRegen.SetHidden(!custom || !zBars);
+		ui.hpRegen.SetDisabled(!on || !zBars || !custom);
+		ui.mpRegen.SetHidden(!custom || !zBars);
+		ui.mpRegen.SetDisabled(!on || !zBars || !custom);
 
 		if (!on) {
 			state.wantReset = true;
