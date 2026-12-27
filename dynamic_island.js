@@ -11,11 +11,7 @@ var dynamic_island;
     const TAG = '[Dynamic Island]';
     const DEFAULT_ASSETS_DIR = 'C:\\Melonity\\launcher_files\\melonity_dota2\\images';
     const ICON_DIR = '~/images/dynamic_island';
-    const PATH_ROOT = ['General', 'Dynamic Island'];
-    const PATH_BRIDGE = ['General', 'Dynamic Island', 'Bridge'];
-    const PATH_DISPLAY = ['General', 'Dynamic Island', 'Display'];
-    const PATH_LYRICS = ['General', 'Dynamic Island', 'Lyrics'];
-    const PATH_WAVE = ['General', 'Dynamic Island', 'Visualizer'];
+    const PATH = ['General', 'Dynamic Island'];
     const K = {
         ROUND_ALL: Enum.RoundCorners.All,
         SNAP_PX: 8,
@@ -431,53 +427,23 @@ var dynamic_island;
             Log.Write(`${TAG} ${text}`);
         }
     }
-    Menu.SetPathLocale(PATH_ROOT, 'ru', ['General', 'Dynamic Island']);
-    Menu.SetPathLocale(PATH_BRIDGE, 'ru', ['General', 'Dynamic Island', 'Мост и управление']);
-    Menu.SetPathLocale(PATH_DISPLAY, 'ru', ['General', 'Dynamic Island', 'Отображение']);
-    Menu.SetPathLocale(PATH_LYRICS, 'ru', ['General', 'Dynamic Island', 'Текст песни']);
-    Menu.SetPathLocale(PATH_WAVE, 'ru', ['General', 'Dynamic Island', 'Визуалайзер']);
-    Menu.SetImage(PATH_ROOT, `${ICON_DIR}/note.svg`);
+    Menu.SetPathLocale(PATH, 'ru', ['General', 'Dynamic Island']);
+    Menu.SetImage(PATH, `${ICON_DIR}/note.svg`);
     const ui = {
-        enable: Menu.AddToggle(PATH_BRIDGE, 'Enable', true)
+        enable: Menu.AddToggle(PATH, 'Dynamic Island', true)
+            .SetNoTitle(true)
             .SetGeneral(true)
-            .SetNameLocale('ru', 'Включить')
+            .SetTip('Floating music island. Hold Alt + LMB to drag.', 'en')
+            .SetTip('Музыкальный остров. Alt + ЛКМ перетаскивает карточки.', 'ru')
             .MergeWithNext(),
-        statusLabel: Menu.AddLabel(PATH_BRIDGE, 'Status: Connecting...')
+        statusLabel: Menu.AddLabel(PATH, 'Status: Connecting...')
             .SetNameLocale('ru', 'Статус: Подключение...')
             .MergeWithNext(),
-        port: Menu.AddInputBox(PATH_BRIDGE, 'Local port', String(K.DEFAULT_PORT))
-            .SetNameLocale('ru', 'Локальный порт')
-            .SetTip('Default: 47321', 'en')
-            .SetTip('По умолчанию: 47321', 'ru')
-            .MergeWithNext(),
-        assetsDir: Menu.AddInputBox(PATH_BRIDGE, 'Assets folder', DEFAULT_ASSETS_DIR)
-            .SetNameLocale('ru', 'Папка обложек')
-            .SetTip('Melonity images folder', 'en')
-            .SetTip('Папка images Melonity', 'ru')
-            .MergeWithNext(),
-        reconnectBtn: Menu.AddButton(PATH_BRIDGE, 'Reconnect', () => reconnectNow())
-            .SetNameLocale('ru', 'Переподключить')
-            .MergeWithNext(),
-        bindToggle: Menu.AddKeyBind(PATH_BRIDGE, 'Play / Pause', Enum.ButtonCode.KEY_NONE)
-            .SetNameLocale('ru', 'Пауза / Плей')
-            .MergeWithNext(),
-        bindNext: Menu.AddKeyBind(PATH_BRIDGE, 'Next track', Enum.ButtonCode.KEY_NONE)
-            .SetNameLocale('ru', 'Следующий трек')
-            .MergeWithNext(),
-        bindPrev: Menu.AddKeyBind(PATH_BRIDGE, 'Previous track', Enum.ButtonCode.KEY_NONE)
-            .SetNameLocale('ru', 'Предыдущий трек')
-            .MergeWithNext(),
-        bindExpand: Menu.AddKeyBind(PATH_BRIDGE, 'Expand / Collapse', Enum.ButtonCode.KEY_NONE)
-            .SetNameLocale('ru', 'Раскрыть / Свернуть')
-            .MergeWithNext(),
-        debug: Menu.AddToggle(PATH_BRIDGE, 'Debug log', false)
-            .SetNameLocale('ru', 'Отладочный лог')
-            .SetColumn(0),
-        displayMode: Menu.AddComboBox(PATH_DISPLAY, 'Island mode', ['Auto (hover)', 'Always compact', 'Always expanded'], 0)
+        displayMode: Menu.AddComboBox(PATH, 'Island mode', ['Auto (hover)', 'Always compact', 'Always expanded'], 0)
             .SetNameLocale('ru', 'Режим острова')
             .SetComboBoxLocale('ru', ['Авто (наведение)', 'Всегда компактный', 'Всегда раскрытый'])
             .MergeWithNext(),
-        displayToggles: Menu.AddToggleBlock(PATH_DISPLAY, ['Cover', 'Accent', 'Clock', 'Hide idle', 'Blur'], [true, true, true, true, true], false)
+        displayToggles: Menu.AddToggleBlock(PATH, ['Cover', 'Accent', 'Clock', 'Hide idle', 'Blur'], [true, true, true, true, true], false)
             .SetToggleBlockLocale('ru', ['Обложка', 'Акцент', 'Часы', 'Скрывать', 'Размытие'])
             .SetToggleBlockTipsTranslated('ru', [
             'Показывать обложку альбома',
@@ -487,93 +453,135 @@ var dynamic_island;
             'Размытие фона под карточками',
         ])
             .MergeWithNext(),
-        accentColor: Menu.AddColorPicker(PATH_DISPLAY, 'Fallback accent', new Color(29, 185, 84, 255))
+        accentColor: Menu.AddColorPicker(PATH, 'Fallback accent', new Color(29, 185, 84, 255))
             .SetNameLocale('ru', 'Запасной цвет')
             .MergeWithNext(),
-        scale: Menu.AddSlider(PATH_DISPLAY, 'Scale (%)', 120, 180, 120, 1)
+        scale: Menu.AddSlider(PATH, 'Scale (%)', 120, 180, 120, 1)
             .SetNameLocale('ru', 'Масштаб (%)')
             .MergeWithNext(),
-        posX: Menu.AddSlider(PATH_DISPLAY, 'Position X (%)', 0, 100, storage.islandXPct !== null ? Math.round(storage.islandXPct) : 50, 1)
-            .SetNameLocale('ru', 'Позиция X (%)')
-            .MergeWithNext(),
-        posY: Menu.AddSlider(PATH_DISPLAY, 'Top offset (px)', 0, 600, storage.islandYPx !== null ? Math.round(storage.islandYPx) : 12, 1)
-            .SetNameLocale('ru', 'Отступ сверху (px)')
-            .MergeWithNext(),
-        opacity: Menu.AddSlider(PATH_DISPLAY, 'Hover opacity (%)', 40, 100, 94, 1)
+        opacity: Menu.AddSlider(PATH, 'Hover opacity (%)', 40, 100, 94, 1)
             .SetNameLocale('ru', 'Непрозрачность (%)')
             .MergeWithNext(),
-        idleOpacity: Menu.AddSlider(PATH_DISPLAY, 'Idle opacity (%)', 25, 100, 72, 1)
+        idleOpacity: Menu.AddSlider(PATH, 'Idle opacity (%)', 25, 100, 72, 1)
             .SetNameLocale('ru', 'Прозрачность в покое (%)')
-            .SetTip('Hold Alt + LMB to drag cards.', 'en')
-            .SetTip('Alt + ЛКМ перетаскивает карточки.', 'ru')
             .MergeWithNext(),
-        pollInterval: Menu.AddSlider(PATH_DISPLAY, 'Poll interval (s)', 0.2, 2.0, 0.4, 0.1)
-            .SetNameLocale('ru', 'Интервал опроса (с)')
+        posX: Menu.AddSlider(PATH, 'Position X (%)', 0, 100, storage.islandXPct !== null ? Math.round(storage.islandXPct) : 50, 1)
+            .SetNameLocale('ru', 'Позиция X (%)')
             .MergeWithNext(),
-        resetPosBtn: Menu.AddButton(PATH_DISPLAY, 'Reset positions', () => resetPositions())
+        posY: Menu.AddSlider(PATH, 'Top offset (px)', 0, 600, storage.islandYPx !== null ? Math.round(storage.islandYPx) : 12, 1)
+            .SetNameLocale('ru', 'Отступ сверху (px)')
+            .MergeWithNext(),
+        resetPosBtn: Menu.AddButton(PATH, 'Reset positions', () => resetPositions())
             .SetNameLocale('ru', 'Сбросить позиции')
-            .SetColumn(1),
-        lyricsToggles: Menu.AddToggleBlock(PATH_LYRICS, ['Synced', 'Separate', 'Auto width', 'Karaoke', 'In pill'], [true, true, true, true, true], false)
-            .SetToggleBlockLocale('ru', ['Текст', 'Карточка', 'Автоширина', 'Караоке', 'В плашке'])
+            .SetColumn(0),
+        lyricsEnable: Menu.AddToggle(PATH, 'Synced Lyrics', true)
+            .SetNoTitle(true)
+            .SetNameLocale('ru', 'Текст песни')
+            .SetTip('Floating karaoke lyrics synced to playback', 'en')
+            .SetTip('Караоке-текст с синхронизацией по треку', 'ru')
+            .MergeWithNext(),
+        lyricsToggles: Menu.AddToggleBlock(PATH, ['Separate card', 'Auto card width', 'Karaoke fill', 'Show in compact pill'], [true, true, true, true], true)
+            .SetToggleBlockLocale('ru', ['Отдельная карточка', 'Автоширина', 'Караоке-подсветка', 'Показывать в плашке'])
             .SetToggleBlockTipsTranslated('ru', [
-            'Синхронизированный текст трека',
             'Отдельная карточка текста',
             'Плавно подгонять ширину под строку',
-            'Караоке-подсветка текущей строки',
+            'Плавная заливка текущей строки',
             'Показывать строку в плашке, если карточка скрыта',
         ])
             .MergeWithNext(),
-        lyricsMode: Menu.AddComboBox(PATH_LYRICS, 'Lyrics layout', ['Full card', 'Subtitles (1 line)'], 0)
+        lyricsMode: Menu.AddComboBox(PATH, 'Lyrics layout', ['Full card', 'Subtitles (1 line)'], 0)
             .SetNameLocale('ru', 'Вид текста')
             .SetComboBoxLocale('ru', ['Полная карточка', 'Субтитры (1 строка)'])
             .MergeWithNext(),
-        lyricsAlign: Menu.AddComboBox(PATH_LYRICS, 'Text align', ['Center', 'Left'], 0)
+        lyricsAlign: Menu.AddComboBox(PATH, 'Text align', ['Center', 'Left'], 0)
             .SetNameLocale('ru', 'Выравнивание')
             .SetComboBoxLocale('ru', ['По центру', 'Слева'])
             .MergeWithNext(),
-        lyricsPlace: Menu.AddComboBox(PATH_LYRICS, 'Card position', ['Below island', 'Above island', 'Custom position'], storage.lyricsCustom ? 2 : 0)
+        lyricsPlace: Menu.AddComboBox(PATH, 'Card position', ['Below island', 'Above island', 'Custom position'], storage.lyricsCustom ? 2 : 0)
             .SetNameLocale('ru', 'Позиция карточки')
             .SetComboBoxLocale('ru', ['Под островом', 'Над островом', 'Своя позиция'])
             .MergeWithNext(),
-        lyricsX: Menu.AddSlider(PATH_LYRICS, 'Lyrics X (%)', 0, 100, storage.lyricsXPct !== null ? Math.round(storage.lyricsXPct) : 50, 1)
+        lyricsX: Menu.AddSlider(PATH, 'Lyrics X (%)', 0, 100, storage.lyricsXPct !== null ? Math.round(storage.lyricsXPct) : 50, 1)
             .SetNameLocale('ru', 'Текст X (%)')
             .MergeWithNext(),
-        lyricsY: Menu.AddSlider(PATH_LYRICS, 'Lyrics Y (px)', 0, 1000, storage.lyricsYPx !== null ? Math.round(storage.lyricsYPx) : 150, 1)
+        lyricsY: Menu.AddSlider(PATH, 'Lyrics Y (px)', 0, 1000, storage.lyricsYPx !== null ? Math.round(storage.lyricsYPx) : 150, 1)
             .SetNameLocale('ru', 'Текст Y (px)')
             .MergeWithNext(),
-        lyricsFontSize: Menu.AddSlider(PATH_LYRICS, 'Font size (px)', 10, 20, 13, 1)
+        lyricsFontSize: Menu.AddSlider(PATH, 'Font size (px)', 10, 20, 13, 1)
             .SetNameLocale('ru', 'Размер шрифта (px)')
             .MergeWithNext(),
-        lyricsLines: Menu.AddSlider(PATH_LYRICS, 'Visible lines', 1, 5, 3, 1)
+        lyricsLines: Menu.AddSlider(PATH, 'Visible lines', 1, 5, 3, 1)
             .SetNameLocale('ru', 'Видимых строк')
             .MergeWithNext(),
-        lyricsWidth: Menu.AddSlider(PATH_LYRICS, 'Card width (px)', 260, 640, 440, 1)
+        lyricsWidth: Menu.AddSlider(PATH, 'Card width (px)', 260, 640, 440, 1)
             .SetNameLocale('ru', 'Ширина карточки (px)')
             .MergeWithNext(),
-        lyricsOffset: Menu.AddSlider(PATH_LYRICS, 'Sync offset (ms)', -2000, 2000, 0, 50)
+        lyricsOffset: Menu.AddSlider(PATH, 'Sync offset (ms)', -2000, 2000, 0, 50)
             .SetNameLocale('ru', 'Смещение текста (мс)')
             .SetTip('Positive shows lines earlier, negative delays them.', 'en')
-            .SetTip('Плюс показывает строки раньше, минус задерживает.', 'ru')
+            .SetTip('Плюс — раньше, минус — позже.', 'ru')
             .MergeWithNext(),
-        lyricWidth: Menu.AddSlider(PATH_LYRICS, 'Max pill width (px)', 180, 540, 380, 1)
+        lyricWidth: Menu.AddSlider(PATH, 'Max pill width (px)', 180, 540, 380, 1)
             .SetNameLocale('ru', 'Макс. ширина плашки (px)')
             .MergeWithNext(),
-        lyricsReloadBtn: Menu.AddButton(PATH_LYRICS, 'Reload lyrics', () => {
+        lyricsReloadBtn: Menu.AddButton(PATH, 'Reload lyrics', () => {
             if (state.track && state.track.key !== '') {
                 requestLyrics(state.track.key, true);
             }
         })
             .SetNameLocale('ru', 'Перезагрузить текст')
+            .SetColumn(1),
+        bridgeTitle: Menu.AddLabel(PATH, 'Bridge & Hotkeys')
+            .SetNoTitle(true)
+            .SetNameLocale('ru', 'Мост и горячие клавиши')
+            .SetTip('Local bridge connection and media shortcuts', 'en')
+            .SetTip('Подключение к мосту и клавиши управления', 'ru')
+            .MergeWithNext(),
+        port: Menu.AddInputBox(PATH, 'Local port', String(K.DEFAULT_PORT))
+            .SetNameLocale('ru', 'Локальный порт')
+            .SetTip('Default: 47321', 'en')
+            .SetTip('По умолчанию: 47321', 'ru')
+            .MergeWithNext(),
+        assetsDir: Menu.AddInputBox(PATH, 'Assets folder', DEFAULT_ASSETS_DIR)
+            .SetNameLocale('ru', 'Папка обложек')
+            .SetTip('Melonity images folder', 'en')
+            .SetTip('Папка images Melonity', 'ru')
+            .MergeWithNext(),
+        pollInterval: Menu.AddSlider(PATH, 'Poll interval (s)', 0.2, 2.0, 0.4, 0.1)
+            .SetNameLocale('ru', 'Интервал опроса (с)')
+            .MergeWithNext(),
+        reconnectBtn: Menu.AddButton(PATH, 'Reconnect', () => reconnectNow())
+            .SetNameLocale('ru', 'Переподключить')
+            .MergeWithNext(),
+        bindToggle: Menu.AddKeyBind(PATH, 'Play / Pause', Enum.ButtonCode.KEY_NONE)
+            .SetNameLocale('ru', 'Пауза / Плей')
+            .MergeWithNext(),
+        bindNext: Menu.AddKeyBind(PATH, 'Next track', Enum.ButtonCode.KEY_NONE)
+            .SetNameLocale('ru', 'Следующий трек')
+            .MergeWithNext(),
+        bindPrev: Menu.AddKeyBind(PATH, 'Previous track', Enum.ButtonCode.KEY_NONE)
+            .SetNameLocale('ru', 'Предыдущий трек')
+            .MergeWithNext(),
+        bindExpand: Menu.AddKeyBind(PATH, 'Expand / Collapse', Enum.ButtonCode.KEY_NONE)
+            .SetNameLocale('ru', 'Раскрыть / Свернуть')
+            .MergeWithNext(),
+        debug: Menu.AddToggle(PATH, 'Debug log', false)
+            .SetNameLocale('ru', 'Отладочный лог')
             .SetColumn(0),
-        waveToggles: Menu.AddToggleBlock(PATH_WAVE, ['Bass lines', 'Shockwave', 'On lyrics'], [true, true, false], false)
-            .SetToggleBlockLocale('ru', ['Линии', 'Кик-волна', 'На тексте'])
+        waveEnable: Menu.AddToggle(PATH, 'Visualizer', true)
+            .SetNoTitle(true)
+            .SetNameLocale('ru', 'Визуалайзер')
+            .SetTip('Real-time bass-reactive lines and glow', 'en')
+            .SetTip('Плавные линии и свечение под басс', 'ru')
+            .MergeWithNext(),
+        waveToggles: Menu.AddToggleBlock(PATH, ['Kick shockwave', 'Mirror on lyrics'], [true, false], true)
+            .SetToggleBlockLocale('ru', ['Волна от кика', 'Дублировать на тексте'])
             .SetToggleBlockTipsTranslated('ru', [
-            'Линии вокруг острова, пульсирующие под басс',
             'Расходящийся контур на сильных ударах басса',
             'Дублировать визуалайзер на карточке текста',
         ])
             .MergeWithNext(),
-        waveStyle: Menu.AddComboBox(PATH_WAVE, 'Style', ['Orbit lines', 'Side bars', 'Orbit + bars', 'Perimeter wave', 'Sound halo', 'Full combo'], 0)
+        waveStyle: Menu.AddComboBox(PATH, 'Style', ['Orbit lines', 'Side bars', 'Orbit + bars', 'Perimeter wave', 'Sound halo', 'Full combo'], 0)
             .SetNameLocale('ru', 'Стиль')
             .SetComboBoxLocale('ru', [
             'Орбитальные линии',
@@ -584,60 +592,48 @@ var dynamic_island;
             'Полное комбо',
         ])
             .MergeWithNext(),
-        waveColorMode: Menu.AddComboBox(PATH_WAVE, 'Color mode', ['Album accent', 'Custom color', 'Dual tone', 'Rainbow', 'Bass heat'], 0)
+        waveColorMode: Menu.AddComboBox(PATH, 'Color mode', ['Album accent', 'Custom color', 'Dual tone', 'Rainbow', 'Bass heat'], 0)
             .SetNameLocale('ru', 'Цвет линий')
             .SetComboBoxLocale('ru', ['Цвет обложки', 'Свой цвет', 'Двухцветный', 'Радуга', 'Жар от басса'])
             .MergeWithNext(),
-        waveCustomColor: Menu.AddColorPicker(PATH_WAVE, 'Custom color', new Color(120, 195, 255, 255))
+        waveCustomColor: Menu.AddColorPicker(PATH, 'Custom color', new Color(120, 195, 255, 255))
             .SetNameLocale('ru', 'Свой цвет линий')
             .MergeWithNext(),
-        waveIntensity: Menu.AddSlider(PATH_WAVE, 'Bass punch (%)', 30, 200, 100, 1)
+        waveIntensity: Menu.AddSlider(PATH, 'Bass punch (%)', 30, 200, 100, 1)
             .SetNameLocale('ru', 'Сила басса (%)')
             .MergeWithNext(),
-        waveOpacity: Menu.AddSlider(PATH_WAVE, 'Line opacity (%)', 20, 100, 80, 1)
+        waveOpacity: Menu.AddSlider(PATH, 'Line opacity (%)', 20, 100, 80, 1)
             .SetNameLocale('ru', 'Яркость линий (%)')
             .MergeWithNext(),
-        waveSpeed: Menu.AddSlider(PATH_WAVE, 'Motion speed (%)', 0, 300, 100, 1)
+        waveSpeed: Menu.AddSlider(PATH, 'Motion speed (%)', 0, 300, 100, 1)
             .SetNameLocale('ru', 'Скорость движения (%)')
             .MergeWithNext(),
-        waveCount: Menu.AddSlider(PATH_WAVE, 'Lines / bars', 2, 8, 4, 1)
+        waveCount: Menu.AddSlider(PATH, 'Lines / bars', 2, 8, 4, 1)
             .SetNameLocale('ru', 'Кол-во линий / полос')
             .MergeWithNext(),
-        waveThickness: Menu.AddSlider(PATH_WAVE, 'Thickness (px)', 1.0, 4.0, 1.8, 0.1)
+        waveThickness: Menu.AddSlider(PATH, 'Thickness (px)', 1.0, 4.0, 1.8, 0.1)
             .SetNameLocale('ru', 'Толщина (px)')
             .MergeWithNext(),
-        waveOffset: Menu.AddSlider(PATH_WAVE, 'Edge gap (px)', 2, 20, 5, 1)
+        waveOffset: Menu.AddSlider(PATH, 'Edge gap (px)', 2, 20, 5, 1)
             .SetNameLocale('ru', 'Отступ от края (px)')
             .MergeWithNext(),
-        waveLength: Menu.AddSlider(PATH_WAVE, 'Ribbon length (%)', 40, 180, 100, 1)
+        waveLength: Menu.AddSlider(PATH, 'Ribbon length (%)', 40, 180, 100, 1)
             .SetNameLocale('ru', 'Длина линий (%)')
             .SetColumn(1),
     };
-    const folderBridge = Menu.GetFolder(PATH_BRIDGE);
-    const folderDisplay = Menu.GetFolder(PATH_DISPLAY);
-    const folderLyrics = Menu.GetFolder(PATH_LYRICS);
-    const folderWave = Menu.GetFolder(PATH_WAVE);
-    if (folderBridge)
-        folderBridge.SetFolderTitleTranslated('ru', 'Мост и управление').SetColumn(0).SetOrdering(0);
-    if (folderDisplay)
-        folderDisplay.SetFolderTitleTranslated('ru', 'Отображение').SetColumn(1).SetOrdering(1);
-    if (folderLyrics)
-        folderLyrics.SetFolderTitleTranslated('ru', 'Текст песни').SetColumn(0).SetOrdering(2);
-    if (folderWave)
-        folderWave.SetFolderTitleTranslated('ru', 'Визуалайзер').SetColumn(1).SetOrdering(3);
     const flagCover = () => ui.displayToggles.GetSlotValueByIndex(0);
     const flagCoverAccent = () => ui.displayToggles.GetSlotValueByIndex(1);
     const flagShowClock = () => ui.displayToggles.GetSlotValueByIndex(2);
     const flagHideIdle = () => ui.displayToggles.GetSlotValueByIndex(3);
     const flagBlur = () => ui.displayToggles.GetSlotValueByIndex(4);
-    const flagLyrics = () => ui.lyricsToggles.GetSlotValueByIndex(0);
-    const flagLyricsSeparate = () => ui.lyricsToggles.GetSlotValueByIndex(1);
-    const flagLyricsAutoWidth = () => ui.lyricsToggles.GetSlotValueByIndex(2);
-    const flagLyricsKaraoke = () => ui.lyricsToggles.GetSlotValueByIndex(3);
-    const flagLyricsCompact = () => ui.lyricsToggles.GetSlotValueByIndex(4);
-    const flagWave = () => ui.waveToggles.GetSlotValueByIndex(0);
-    const flagWavePulse = () => ui.waveToggles.GetSlotValueByIndex(1);
-    const flagWaveOnLyrics = () => ui.waveToggles.GetSlotValueByIndex(2);
+    const flagLyrics = () => ui.lyricsEnable.GetValue();
+    const flagLyricsSeparate = () => ui.lyricsToggles.GetSlotValueByIndex(0);
+    const flagLyricsAutoWidth = () => ui.lyricsToggles.GetSlotValueByIndex(1);
+    const flagLyricsKaraoke = () => ui.lyricsToggles.GetSlotValueByIndex(2);
+    const flagLyricsCompact = () => ui.lyricsToggles.GetSlotValueByIndex(3);
+    const flagWave = () => ui.waveEnable.GetValue();
+    const flagWavePulse = () => ui.waveToggles.GetSlotValueByIndex(0);
+    const flagWaveOnLyrics = () => ui.waveToggles.GetSlotValueByIndex(1);
     function getPort() {
         const p = Number(ui.port.GetValue());
         if (!Number.isFinite(p) || p < 1024 || p > 65535)
@@ -1142,7 +1138,8 @@ var dynamic_island;
         ui.idleOpacity.SetDisabled(!on);
         ui.pollInterval.SetDisabled(!on);
         ui.resetPosBtn.SetDisabled(!on);
-        ui.lyricsToggles.SetDisabled(!on);
+        ui.lyricsEnable.SetDisabled(!on);
+        ui.lyricsToggles.SetDisabled(!lyr);
         ui.lyricsMode.SetDisabled(!sep);
         ui.lyricsAlign.SetDisabled(!sep);
         ui.lyricsPlace.SetDisabled(!sep);
@@ -1158,7 +1155,8 @@ var dynamic_island;
         ui.lyricWidth.SetHidden(!showPillWidth);
         ui.lyricWidth.SetDisabled(!showPillWidth);
         ui.lyricsReloadBtn.SetDisabled(!lyr);
-        ui.waveToggles.SetDisabled(!on);
+        ui.waveEnable.SetDisabled(!on);
+        ui.waveToggles.SetDisabled(!waveOn);
         ui.waveStyle.SetDisabled(!waveOn);
         ui.waveColorMode.SetDisabled(!waveOn);
         ui.waveCustomColor.SetHidden(!showWaveColor);
@@ -1193,13 +1191,15 @@ var dynamic_island;
         if (!flagCoverAccent())
             applyAccent(null);
     });
-    ui.lyricsToggles.OnChange(() => {
+    ui.lyricsEnable.OnChange(() => {
         refreshDisabled();
         if (flagLyrics() && state.track && state.track.key !== '') {
             requestLyrics(state.track.key);
         }
     });
+    ui.lyricsToggles.OnChange(refreshDisabled);
     ui.lyricsMode.OnChange(refreshDisabled);
+    ui.waveEnable.OnChange(refreshDisabled);
     ui.waveToggles.OnChange(refreshDisabled);
     ui.waveStyle.OnChange(refreshDisabled);
     ui.waveColorMode.OnChange(refreshDisabled);
