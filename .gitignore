@@ -1,5 +1,6 @@
 node_modules/
 dist/
+declarations/
 lyrics_cache/
 *.log
 *.local
