@@ -629,7 +629,7 @@ namespace dynamic_island {
 		accentColor: Menu.AddColorPicker(PATH_DISPLAY, 'Fallback accent', new Color(29, 185, 84, 255))
 			.SetNameLocale('ru', 'Запасной цвет')
 			.MergeWithNext(),
-		scale: Menu.AddSlider(PATH_DISPLAY, 'Scale (%)', 70, 160, 100, 1)
+		scale: Menu.AddSlider(PATH_DISPLAY, 'Scale (%)', 120, 180, 120, 1)
 			.SetNameLocale('ru', 'Масштаб (%)')
 			.MergeWithNext(),
 		posX: Menu.AddSlider(
@@ -1607,6 +1607,149 @@ namespace dynamic_island {
 		}
 	}
 
+	interface PerimPoint {
+		bx: number;
+		by: number;
+		nx: number;
+		ny: number;
+		t: number;
+	}
+
+	const perimCache = new Map<string, PerimPoint[]>();
+
+	function getPerimShape(w: number, h: number, r: number): PerimPoint[] {
+		const rw = Math.round(w * 2) / 2;
+		const rh = Math.round(h * 2) / 2;
+		const rc = clamp(Math.round(r * 2) / 2, 0, Math.min(rw, rh) / 2);
+		const key = `${rw}:${rh}:${rc}`;
+		const cached = perimCache.get(key);
+		if (cached) return cached;
+		if (perimCache.size > 24) perimCache.clear();
+
+		const straightH = Math.max(0, rw - 2 * rc);
+		const straightV = Math.max(0, rh - 2 * rc);
+		const arcLen = Math.PI * rc * 0.5;
+		const totalPerim = 2 * straightH + 2 * straightV + 4 * arcLen;
+		const pts: PerimPoint[] = [];
+		const invP = totalPerim > 0 ? 1 / totalPerim : 0;
+		const hSteps = Math.max(2, Math.min(20, Math.round(straightH / 18)));
+		const vSteps = Math.max(1, Math.min(8, Math.round(straightV / 18)));
+		const arcSteps = rc > 1 ? 14 : 1;
+		let acc = 0;
+
+		for (let i = 0; i < hSteps; i++) {
+			const f = i / hSteps;
+			pts.push({ bx: rc + straightH * f, by: 0, nx: 0, ny: -1, t: (acc + straightH * f) * invP });
+		}
+		acc += straightH;
+
+		for (let i = 0; i < arcSteps; i++) {
+			const f = i / arcSteps;
+			const ang = -Math.PI * 0.5 + f * (Math.PI * 0.5);
+			const ca = Math.cos(ang);
+			const sa = Math.sin(ang);
+			pts.push({ bx: rw - rc + ca * rc, by: rc + sa * rc, nx: ca, ny: sa, t: (acc + arcLen * f) * invP });
+		}
+		acc += arcLen;
+
+		for (let i = 0; i < vSteps; i++) {
+			const f = i / vSteps;
+			pts.push({ bx: rw, by: rc + straightV * f, nx: 1, ny: 0, t: (acc + straightV * f) * invP });
+		}
+		acc += straightV;
+
+		for (let i = 0; i < arcSteps; i++) {
+			const f = i / arcSteps;
+			const ang = f * (Math.PI * 0.5);
+			const ca = Math.cos(ang);
+			const sa = Math.sin(ang);
+			pts.push({ bx: rw - rc + ca * rc, by: rh - rc + sa * rc, nx: ca, ny: sa, t: (acc + arcLen * f) * invP });
+		}
+		acc += arcLen;
+
+		for (let i = 0; i < hSteps; i++) {
+			const f = i / hSteps;
+			pts.push({ bx: rw - rc - straightH * f, by: rh, nx: 0, ny: 1, t: (acc + straightH * f) * invP });
+		}
+		acc += straightH;
+
+		for (let i = 0; i < arcSteps; i++) {
+			const f = i / arcSteps;
+			const ang = Math.PI * 0.5 + f * (Math.PI * 0.5);
+			const ca = Math.cos(ang);
+			const sa = Math.sin(ang);
+			pts.push({ bx: rc + ca * rc, by: rh - rc + sa * rc, nx: ca, ny: sa, t: (acc + arcLen * f) * invP });
+		}
+		acc += arcLen;
+
+		for (let i = 0; i < vSteps; i++) {
+			const f = i / vSteps;
+			pts.push({ bx: 0, by: rh - rc - straightV * f, nx: -1, ny: 0, t: (acc + straightV * f) * invP });
+		}
+		acc += straightV;
+
+		for (let i = 0; i < arcSteps; i++) {
+			const f = i / arcSteps;
+			const ang = Math.PI + f * (Math.PI * 0.5);
+			const ca = Math.cos(ang);
+			const sa = Math.sin(ang);
+			pts.push({ bx: rc + ca * rc, by: rc + sa * rc, nx: ca, ny: sa, t: (acc + arcLen * f) * invP });
+		}
+
+		perimCache.set(key, pts);
+		return pts;
+	}
+
+	function smoothBandValue(t: number, shift: number): number {
+		const pos = (((t * 8 + shift) % 8) + 8) % 8;
+		const i0 = Math.floor(pos);
+		const i1 = (i0 + 1) % 8;
+		const f = pos - i0;
+		const u = (1 - Math.cos(f * Math.PI)) * 0.5;
+		return (anim.bands[i0] ?? 0) * (1 - u) + (anim.bands[i1] ?? 0) * u;
+	}
+
+	function drawRibbonStrip(xs: number[], ys: number[], nxs: number[], nys: number[], halfW: number, closed: boolean): void {
+		const n = xs.length;
+		if (n < 2) return;
+		const limit = closed ? n : n - 1;
+		for (let i = 0; i < limit; i++) {
+			const j = (i + 1) % n;
+			const nx0 = nxs[i] * halfW;
+			const ny0 = nys[i] * halfW;
+			const nx1 = nxs[j] * halfW;
+			const ny1 = nys[j] * halfW;
+			Renderer.DrawFilledQuad(
+				xs[i] - nx0, ys[i] - ny0,
+				xs[i] + nx0, ys[i] + ny0,
+				xs[j] + nx1, ys[j] + ny1,
+				xs[j] - nx1, ys[j] - ny1
+			);
+		}
+	}
+
+	function drawColoredRibbon(xs: number[], ys: number[], nxs: number[], nys: number[], halfW: number, closed: boolean, colors: [number, number, number, number][]): void {
+		const n = xs.length;
+		if (n < 2) return;
+		const limit = closed ? n : n - 1;
+		for (let i = 0; i < limit; i++) {
+			const j = (i + 1) % n;
+			const col = colors[i];
+			if (col[3] <= 2) continue;
+			const nx0 = nxs[i] * halfW;
+			const ny0 = nys[i] * halfW;
+			const nx1 = nxs[j] * halfW;
+			const ny1 = nys[j] * halfW;
+			Renderer.SetDrawColor(col[0], col[1], col[2], col[3]);
+			Renderer.DrawFilledQuad(
+				xs[i] - nx0, ys[i] - ny0,
+				xs[i] + nx0, ys[i] + ny0,
+				xs[j] + nx1, ys[j] + ny1,
+				xs[j] - nx1, ys[j] - ny1
+			);
+		}
+	}
+
 	function roundedRectPoint(x: number, y: number, w: number, h: number, r: number, s: number): [number, number, number, number] {
 		const rc = clamp(r, 0, Math.min(w, h) / 2);
 		const straightH = Math.max(0, w - 2 * rc);
@@ -1674,13 +1817,19 @@ namespace dynamic_island {
 		for (let i = 0; i < state.waveRings.length; i++) {
 			const ring = state.waveRings[i];
 			const p = easeOutCubic(ring.t);
-			const exp = baseGap + p * (22 * scale * ring.pow);
+			const exp = baseGap + p * (24 * scale * ring.pow);
 			const fade = (1 - ring.t) * (1 - ring.t);
-			const a = alphaByte(195 * fade * ring.pow, alphaMul * op);
+			const a = alphaByte(180 * fade * ring.pow, alphaMul * op);
 			if (a > 3) {
 				const [rr, rg, rb] = waveColor(colMode, ar, ag, ab, i + 1, 3, state.wavePhase, ring.pow);
+				const rExp = radius + exp;
+				const glowA = Math.round(a * 0.22);
+				if (glowA > 2) {
+					Renderer.SetDrawColor(rr, rg, rb, glowA);
+					Renderer.DrawOutlineRect(px - exp, py - exp, pw + exp * 2, ph + exp * 2, rExp, K.ROUND_ALL, Math.max(2, thick * 2.4 * (1 - 0.3 * p)));
+				}
 				Renderer.SetDrawColor(rr, rg, rb, a);
-				Renderer.DrawOutlineRect(px - exp, py - exp, pw + exp * 2, ph + exp * 2, radius + exp, K.ROUND_ALL, Math.max(1, thick * (0.9 - 0.35 * p)));
+				Renderer.DrawOutlineRect(px - exp, py - exp, pw + exp * 2, ph + exp * 2, rExp, K.ROUND_ALL, Math.max(1, thick * (0.95 - 0.4 * p)));
 			}
 		}
 	}
@@ -1690,20 +1839,20 @@ namespace dynamic_island {
 		if (isLyrics && !flagWaveOnLyrics()) return;
 		const intensity = ui.waveIntensity.GetValue() / 100;
 		let op = ui.waveOpacity.GetValue() / 100;
-		if (isLyrics) op *= 0.72;
-		const bass = clamp(anim.bass * intensity, 0, 1.6);
-		const energy = clamp(anim.energy * intensity, 0, 1.4);
+		if (isLyrics) op *= 0.68;
+		const bass = clamp(anim.bass * intensity, 0, 1.5);
+		const energy = clamp(anim.energy * intensity, 0, 1.3);
 		const style = ui.waveStyle.GetValue();
 		const colMode = ui.waveColorMode.GetValue();
 		const baseThick = ui.waveThickness.GetValue() * scale;
 		const gapOut = ui.waveOffset.GetValue() * scale;
 		const lenMul = ui.waveLength.GetValue() / 100;
 		const count = clamp(ui.waveCount.GetValue(), 2, 8);
-		const baseVis = alphaMul * op * (0.28 + 0.72 * clamp(energy + bass * 0.6, 0, 1));
+		const baseVis = alphaMul * op * (0.3 + 0.7 * clamp(energy + bass * 0.55, 0, 1));
 		if (baseVis < 0.03) return;
 
 		if (flagWavePulse() || style === 4 || style === 5) {
-			drawKickRings(px, py, pw, ph, radius, scale, alphaMul * (isLyrics ? 0.65 : 1), ar, ag, ab, colMode);
+			drawKickRings(px, py, pw, ph, radius, scale, alphaMul * (isLyrics ? 0.6 : 1), ar, ag, ab, colMode);
 		}
 
 		const drawOrbit = style === 0 || style === 2 || style === 5;
@@ -1712,75 +1861,93 @@ namespace dynamic_island {
 		const drawHalo = style === 4;
 
 		if (drawHalo) {
-			const exp = gapOut + bass * 4.5 * scale;
-			const [rr, rg, rb] = waveColor(colMode, ar, ag, ab, 1, 1, state.wavePhase, bass);
-			Renderer.SetDrawColor(rr, rg, rb, alphaByte(145 + Math.min(1, bass) * 95, baseVis));
-			Renderer.DrawOutlineRect(px - exp, py - exp, pw + exp * 2, ph + exp * 2, radius + exp, K.ROUND_ALL, baseThick * (0.9 + Math.min(1, bass) * 0.5));
-			if (bass > 0.25) {
-				const exp2 = exp + (4 + bass * 4) * scale;
-				const [r2, g2, b2] = waveColor(colMode, ar, ag, ab, 2, 2, state.wavePhase, bass);
-				Renderer.SetDrawColor(r2, g2, b2, alphaByte(90 * Math.min(1, bass), baseVis));
-				Renderer.DrawOutlineRect(px - exp2, py - exp2, pw + exp2 * 2, ph + exp2 * 2, radius + exp2, K.ROUND_ALL, Math.max(1, baseThick * 0.7));
+			const pulse = Math.min(1, bass);
+			const rings = [
+				{ exp: gapOut + pulse * 3.5 * scale, thick: baseThick * (0.95 + pulse * 0.35), a: 175 + pulse * 70, idx: 1 },
+				{ exp: gapOut + (4.5 + pulse * 5.5) * scale, thick: Math.max(1.2, baseThick * 1.45), a: 58 + pulse * 55, idx: 2 },
+				{ exp: gapOut + (9.5 + pulse * 9.0) * scale, thick: Math.max(1, baseThick * 2.2), a: 26 + pulse * 30, idx: 3 },
+			];
+			for (const rgInfo of rings) {
+				const a = alphaByte(rgInfo.a, baseVis);
+				if (a <= 2) continue;
+				const [rr, rg, rb] = waveColor(colMode, ar, ag, ab, rgInfo.idx, 3, state.wavePhase, bass);
+				const exp = rgInfo.exp;
+				Renderer.SetDrawColor(rr, rg, rb, a);
+				Renderer.DrawOutlineRect(px - exp, py - exp, pw + exp * 2, ph + exp * 2, radius + exp, K.ROUND_ALL, rgInfo.thick);
 			}
 		}
 
 		if (drawPerim) {
-			const straightH = Math.max(0, pw - 2 * radius);
-			const straightV = Math.max(0, ph - 2 * radius);
-			const perim = 2 * straightH + 2 * straightV + 2 * Math.PI * radius;
-			if (perim > 20) {
+			const shape = getPerimShape(pw, ph, radius);
+			const n = shape.length;
+			if (n >= 8) {
 				const layers = isLyrics ? Math.min(count, 2) : clamp(count, 2, 4);
-				const segs = 48;
-				const ds = perim / segs;
 				const dynamicColor = colMode === 3 || colMode === 4;
+				const dispRaw = new Array<number>(n);
+				const disp = new Array<number>(n);
+				const xs = new Array<number>(n);
+				const ys = new Array<number>(n);
+				const nxs = new Array<number>(n);
+				const nys = new Array<number>(n);
+
 				for (let l = 1; l <= layers; l++) {
 					const dir = l % 2 === 0 ? -1 : 1;
-					const freq = 6 + (l - 1) * 2;
-					const phase = state.wavePhase * (3.4 + l * 0.65) * dir + l * 1.35;
-					const bandShift = (l - 1) * 2;
-					const layerGap = gapOut + (l - 1) * (4.5 + bass * 2.0) * scale;
-					const layerA = Math.max(0.28, 1.0 - (l - 1) * 0.18);
-					const layerT = Math.max(0.55, 1.0 - (l - 1) * 0.11);
-					const layerAmp = (8.5 - (l - 1) * 0.9) * intensity * scale;
+					const freq = 4 + (l - 1) * 2;
+					const phase = state.wavePhase * (2.6 + l * 0.45) * dir + l * 1.2;
+					const bandShift = (l - 1) * 1.75;
+					const layerGap = gapOut + (l - 1) * (5.2 + bass * 2.2) * scale;
+					const layerA = Math.max(0.28, 1.0 - (l - 1) * 0.22);
+					const layerT = Math.max(0.58, 1.0 - (l - 1) * 0.12);
+					const layerAmp = (4.2 - (l - 1) * 0.55) * intensity * scale;
 					const layerVis = baseVis * layerA;
 					const [ru, gu, bu] = waveColor(colMode, ar, ag, ab, l, layers, state.wavePhase, bass);
-					const baseAlpha = alphaByte(165 + Math.min(1, bass) * 75, layerVis);
-					const baseLineW = baseThick * layerT * (0.78 + Math.min(1, bass) * 0.36);
-					if (baseAlpha <= 3) continue;
-					if (!dynamicColor) Renderer.SetDrawColor(ru, gu, bu, baseAlpha);
-					let prevX: number | null = null;
-					let prevY: number | null = null;
-					let firstX: number | null = null;
-					let firstY: number | null = null;
+					const coreA = alphaByte(170 + Math.min(1, bass) * 75, layerVis);
+					if (coreA <= 3) continue;
+					const halfCore = Math.max(0.55, baseThick * layerT * 0.48 * (0.85 + Math.min(1, bass) * 0.28));
+					const halfGlow = halfCore * 2.5;
+					const glowA = Math.round(coreA * 0.16);
 
-					for (let i = 0; i <= segs; i++) {
-						const t = i / segs;
-						const bPos = (t * 8 + bandShift) % 8;
-						const bi1 = Math.floor(bPos);
-						const bi2 = (bi1 + 1) % 8;
-						const bf = bPos - Math.floor(bPos);
-						const bv = anim.bands[bi1] * (1 - bf) + anim.bands[bi2] * bf;
-						const ripple = Math.sin(t * Math.PI * 2 * freq + phase) * 0.42 + 0.58;
-						const outD = layerGap + bv * layerAmp * ripple + bass * (2.6 - l * 0.25) * intensity * scale;
-						const [bx, by, nx, ny] = roundedRectPoint(px, py, pw, ph, radius, i * ds);
-						const ox = bx + nx * outD;
-						const oy = by + ny * outD;
-						if (i === 0) {
-							firstX = ox;
-							firstY = oy;
-						} else if (prevX !== null && prevY !== null) {
-							if (dynamicColor) {
-								const [rr, rg, rb] = waveColor(colMode, ar, ag, ab, i + l * 12, segs, state.wavePhase * dir, bv);
-								Renderer.SetDrawColor(rr, rg, rb, alphaByte(145 + Math.min(1, bv) * 105, layerVis));
-							}
-							Renderer.DrawLine(prevX, prevY, ox, oy, baseLineW);
-						}
-						prevX = ox;
-						prevY = oy;
+					const bandVals = dynamicColor ? new Array<number>(n) : null;
+					for (let i = 0; i < n; i++) {
+						const pt = shape[i];
+						const bv = smoothBandValue(pt.t, bandShift);
+						if (bandVals) bandVals[i] = bv;
+						const ripple = Math.sin(pt.t * Math.PI * 2 * freq + phase) * 0.48 + 0.52;
+						dispRaw[i] = layerGap + bv * layerAmp * ripple + bass * (1.8 - (l - 1) * 0.2) * intensity * scale;
 					}
-					if (firstX !== null && firstY !== null && prevX !== null && prevY !== null) {
-						if (dynamicColor) Renderer.SetDrawColor(ru, gu, bu, baseAlpha);
-						Renderer.DrawLine(prevX, prevY, firstX, firstY, baseLineW);
+					for (let i = 0; i < n; i++) {
+						const prev = dispRaw[(i - 1 + n) % n];
+						const curr = dispRaw[i];
+						const next = dispRaw[(i + 1) % n];
+						disp[i] = prev * 0.25 + curr * 0.5 + next * 0.25;
+					}
+					for (let i = 0; i < n; i++) {
+						const pt = shape[i];
+						xs[i] = px + pt.bx + pt.nx * disp[i];
+						ys[i] = py + pt.by + pt.ny * disp[i];
+						nxs[i] = pt.nx;
+						nys[i] = pt.ny;
+					}
+
+					if (!dynamicColor) {
+						if (glowA > 2) {
+							Renderer.SetDrawColor(ru, gu, bu, glowA);
+							drawRibbonStrip(xs, ys, nxs, nys, halfGlow, true);
+						}
+						Renderer.SetDrawColor(ru, gu, bu, coreA);
+						drawRibbonStrip(xs, ys, nxs, nys, halfCore, true);
+					} else if (bandVals) {
+						const cols = new Array<[number, number, number, number]>(n);
+						const gCols = new Array<[number, number, number, number]>(n);
+						for (let i = 0; i < n; i++) {
+							const bv = bandVals[i];
+							const [rr, rg, rb] = waveColor(colMode, ar, ag, ab, i + l * 10, n, state.wavePhase * dir, bv);
+							const a = alphaByte(150 + Math.min(1, bv) * 95, layerVis);
+							cols[i] = [rr, rg, rb, a];
+							gCols[i] = [rr, rg, rb, Math.round(a * 0.16)];
+						}
+						drawColoredRibbon(xs, ys, nxs, nys, halfGlow, true, gCols);
+						drawColoredRibbon(xs, ys, nxs, nys, halfCore, true, cols);
 					}
 				}
 			}
@@ -1792,34 +1959,57 @@ namespace dynamic_island {
 			const perim = 2 * straightH + 2 * straightV + 2 * Math.PI * radius;
 			if (perim > 20) {
 				const segCount = isLyrics ? Math.min(count, 4) : count;
-				const ribbonLen = Math.min(perim / Math.max(1.4, segCount * 0.85), (46 + bass * 38) * lenMul * scale);
-				const steps = 10;
+				const ribbonLen = Math.min(perim / Math.max(1.35, segCount * 0.85), (52 + bass * 42) * lenMul * scale);
+				const steps = 16;
 				const stepDs = ribbonLen / steps;
-				const thick = baseThick * (0.85 + Math.min(1.0, bass * 0.65));
+				const halfCoreBase = Math.max(0.6, baseThick * 0.5 * (0.85 + Math.min(1.0, bass * 0.5)));
 
 				for (let ri = 1; ri <= segCount; ri++) {
 					const bandV = anim.bands[((ri - 1) * 2) % 8] ?? bass;
-					const startS = state.wavePhase * (38 + (ri % 2) * 14) + ((ri - 1) / segCount) * perim;
-					const outD = gapOut + (bass * 6.0 + bandV * 3.0 * intensity) * scale;
+					const startS = state.wavePhase * (42 + (ri % 2) * 14) + ((ri - 1) / segCount) * perim;
+					const outD = gapOut + (bass * 5.0 + bandV * 2.5 * intensity) * scale;
 					const [rr, rg, rb] = waveColor(colMode, ar, ag, ab, ri, segCount, state.wavePhase, bandV);
-					let prevX: number | null = null;
-					let prevY: number | null = null;
+					const xs = new Array<number>(steps + 1);
+					const ys = new Array<number>(steps + 1);
+					const nxs = new Array<number>(steps + 1);
+					const nys = new Array<number>(steps + 1);
+					const envs = new Array<number>(steps + 1);
 					for (let st = 0; st <= steps; st++) {
 						const t = st / steps;
 						const env = Math.sin(t * Math.PI);
-						const swell = outD * (0.65 + 0.35 * env);
+						const swell = outD * (0.72 + 0.28 * env);
 						const [bx, by, nx, ny] = roundedRectPoint(px, py, pw, ph, radius, startS + st * stepDs);
-						const ox = bx + nx * swell;
-						const oy = by + ny * swell;
-						if (prevX !== null && prevY !== null) {
-							const aSeg = alphaByte(225 * env * (0.55 + 0.45 * Math.min(1, bass)), baseVis);
-							if (aSeg > 4) {
-								Renderer.SetDrawColor(rr, rg, rb, aSeg);
-								Renderer.DrawLine(prevX, prevY, ox, oy, thick * (0.6 + 0.4 * env));
-							}
+						xs[st] = bx + nx * swell;
+						ys[st] = by + ny * swell;
+						nxs[st] = nx;
+						nys[st] = ny;
+						envs[st] = env;
+					}
+					for (let st = 0; st < steps; st++) {
+						const env = (envs[st] + envs[st + 1]) * 0.5;
+						const aSeg = alphaByte(225 * env * (0.55 + 0.45 * Math.min(1, bass)), baseVis);
+						if (aSeg <= 3) continue;
+						const hw0 = halfCoreBase * (0.2 + 0.8 * envs[st]);
+						const hw1 = halfCoreBase * (0.2 + 0.8 * envs[st + 1]);
+						const gw0 = hw0 * 2.6;
+						const gw1 = hw1 * 2.6;
+						const glowA = Math.round(aSeg * 0.18);
+						if (glowA > 2) {
+							Renderer.SetDrawColor(rr, rg, rb, glowA);
+							Renderer.DrawFilledQuad(
+								xs[st] - nxs[st] * gw0, ys[st] - nys[st] * gw0,
+								xs[st] + nxs[st] * gw0, ys[st] + nys[st] * gw0,
+								xs[st + 1] + nxs[st + 1] * gw1, ys[st + 1] + nys[st + 1] * gw1,
+								xs[st + 1] - nxs[st + 1] * gw1, ys[st + 1] - nys[st + 1] * gw1
+							);
 						}
-						prevX = ox;
-						prevY = oy;
+						Renderer.SetDrawColor(rr, rg, rb, aSeg);
+						Renderer.DrawFilledQuad(
+							xs[st] - nxs[st] * hw0, ys[st] - nys[st] * hw0,
+							xs[st] + nxs[st] * hw0, ys[st] + nys[st] * hw0,
+							xs[st + 1] + nxs[st + 1] * hw1, ys[st + 1] + nys[st + 1] * hw1,
+							xs[st + 1] - nxs[st + 1] * hw1, ys[st + 1] - nys[st + 1] * hw1
+						);
 					}
 				}
 			}
@@ -1827,25 +2017,31 @@ namespace dynamic_island {
 
 		if (drawBars) {
 			const barCount = clamp(count, 3, 8);
-			const barW = Math.max(2, Math.round(baseThick * 1.25));
-			const gap = Math.max(2, Math.round(3.0 * scale));
+			const barW = Math.max(2, Math.round(baseThick * 1.3));
+			const gap = Math.max(2, Math.round(3.2 * scale));
 			const totalW = barCount * barW + (barCount - 1) * gap;
 			const cy = py + ph / 2;
 			const maxH = Math.max(12 * scale, ph * 0.62);
-			const outX = gapOut + (2 + bass * 3.5) * scale;
+			const outX = gapOut + (3 + bass * 3.5) * scale;
 
 			for (const side of [-1, 1]) {
 				for (let i = 1; i <= barCount; i++) {
 					const bIdx = side === -1 ? barCount - i + 1 : i;
-					const bv = clamp((anim.bands[(bIdx - 1) % 8] ?? 0) * intensity, 0, 1.2);
+					const bv = clamp(smoothBandValue((bIdx - 1) / Math.max(1, barCount), 0) * intensity, 0, 1.2);
 					const bh = Math.max(barW, 4 * scale + bv * (maxH - 4 * scale));
 					const bx = side === -1
 						? px - outX - totalW + (i - 1) * (barW + gap)
 						: px + pw + outX + (i - 1) * (barW + gap);
 					const by = cy - bh / 2;
 					const [rr, rg, rb] = waveColor(colMode, ar, ag, ab, bIdx, barCount, state.wavePhase, bv);
-					const aBar = alphaByte(220 * (0.35 + 0.65 * Math.min(1, bv)), baseVis);
+					const aBar = alphaByte(225 * (0.35 + 0.65 * Math.min(1, bv)), baseVis);
 					if (aBar > 4) {
+						const glowPad = Math.max(1.5, barW * 0.7);
+						const glowA = Math.round(aBar * 0.18);
+						if (glowA > 2) {
+							Renderer.SetDrawColor(rr, rg, rb, glowA);
+							Renderer.DrawFilledRect(bx - glowPad, by - glowPad, barW + glowPad * 2, bh + glowPad * 2, (barW + glowPad * 2) / 2, K.ROUND_ALL);
+						}
 						Renderer.SetDrawColor(rr, rg, rb, aBar);
 						Renderer.DrawFilledRect(bx, by, barW, bh, barW / 2, K.ROUND_ALL);
 					}
@@ -2618,7 +2814,7 @@ namespace dynamic_island {
 			state.lyricAnimT = Math.min(1, state.lyricAnimT + dt / K.LYRIC_SLIDE_TIME);
 		}
 
-		const scale = ui.scale.GetValue() / 100;
+		const scale = Math.max(1.2, ui.scale.GetValue() / 100);
 		const separateVisible = flagLyrics() && flagLyricsSeparate() && state.lyricsOpen && lines.length > 0;
 		const wantExpand = shouldExpand();
 		anim.expand = smooth(anim.expand, wantExpand ? 1 : 0, 12, dt);
@@ -2744,6 +2940,7 @@ namespace dynamic_island {
 	dynamicIslandScript.OnScriptLoad = () => {
 		state.screenSize = Renderer.GetScreenSize();
 		state.lastFrameMs = Date.now();
+		if (ui.scale.GetValue() < 120) ui.scale.SetValue(120);
 		refreshDisabled();
 	};
 
